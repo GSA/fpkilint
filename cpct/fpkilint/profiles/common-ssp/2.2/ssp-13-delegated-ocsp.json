@@ -1064,7 +1064,7 @@
     {
         "Section":  "basic_constraints",
         "Item":  "present",
-        "Value":  "1",
+        "Value":  "0",
         "OID":  "2.5.29.19"
     },
     {
