@@ -1626,10 +1626,12 @@ def lint_subject_public_key_info(config_options, cert):
     public_key_info = cert['tbs_certificate']['subject_public_key_info']
     public_key_alg = public_key_info['algorithm']['algorithm'].dotted
 
-    r.add_content(
-        '{}-{} ({})'.format(public_key_algorithm_display_map.get(public_key_alg, "Unknown"),
-                            public_key_info.bit_size,
-                            public_key_alg))
+    alg_display = public_key_algorithm_display_map.get(public_key_alg, "Unknown")
+    # asn1crypto can only compute a size for these. ML-DSA and ML-KEM names already include the parameter set.
+    if public_key_info.algorithm in ('rsa', 'rsassa_pss', 'dsa', 'ec'):
+        alg_display = '{}-{}'.format(alg_display, public_key_info.bit_size)
+
+    r.add_content('{} ({})'.format(alg_display, public_key_alg))
     r.add_content("")
     pub_key_bytes = public_key_info['public_key'].contents
     # strip leading 00 so it matches microsoft cert viewer
@@ -1702,7 +1704,8 @@ def lint_subject_public_key_info(config_options, cert):
         if 'ec_max_size' in config_options and len(config_options['ec_max_size'].value) > 0:
             max_size = int(config_options['ec_max_size'].value)
 
-    if min_size > public_key_info.bit_size:
+    # min_size and max_size are only set for RSA and EC
+    if min_size != 0 and min_size > public_key_info.bit_size:
         r.add_error("Smaller than minimum key size ({} bits)".format(min_size))
 
     if max_size != 0 and max_size < public_key_info.bit_size:
