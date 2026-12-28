@@ -242,11 +242,11 @@ def _get_mappings_config(config_string, config_options, r):
                 r.add_error("e.g. 1.2.3:2.3.4 1.2.4:2.3.5 ...", "")
                 r.add_error("A wildcard may also be used.", "")
                 r.add_error("e.g. 1.2.3:* 1.2.4:* ...", "")
-                return r
+                return None, [], []
             if mappings[i][0] == mappings[i][1]:
                 r.add_error("Bad {} policy mapping configuration string in template.".format(config_string))
                 r.add_error("subjectDomain and issuerDomain cannot be identical", "")
-                return r
+                return None, [], []
 
             if mappings[i][1] == '*':
                 # issuer (mapping from) domain is specified, subject (mapped to) domain is *
