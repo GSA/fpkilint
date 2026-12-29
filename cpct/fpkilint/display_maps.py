@@ -259,6 +259,11 @@ public_key_algorithm_display_map = {
     '2.16.840.1.101.3.4.4.1': 'ML-KEM-512',
     '2.16.840.1.101.3.4.4.2': 'ML-KEM-768',
     '2.16.840.1.101.3.4.4.3': 'ML-KEM-1024',
+    # https://www.rfc-editor.org/rfc/rfc8410 (not approved in FPKI policy, named so the warning is readable)
+    '1.3.101.110': 'X25519',
+    '1.3.101.111': 'X448',
+    '1.3.101.112': 'Ed25519',
+    '1.3.101.113': 'Ed448',
 }
 
 # Signature algorithms that asn1crypto doesn't name
@@ -267,6 +272,9 @@ signature_algorithm_display_map = {
     '2.16.840.1.101.3.4.3.17': 'ML-DSA-44',
     '2.16.840.1.101.3.4.3.18': 'ML-DSA-65',
     '2.16.840.1.101.3.4.3.19': 'ML-DSA-87',
+    # https://www.rfc-editor.org/rfc/rfc8410
+    '1.3.101.112': 'Ed25519',
+    '1.3.101.113': 'Ed448',
 }
 
 map_extension_oid_to_display = {

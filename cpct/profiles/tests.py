@@ -1,9 +1,10 @@
 # Run from the cpct directory: python -m unittest profiles.tests
+import glob
 import json
 import os
 import unittest
 
-from asn1crypto import keys
+from asn1crypto import algos, keys, x509
 
 from fpkilint.cert_utils import parse_certificate
 from fpkilint.html_output import analyze_certificate
@@ -105,3 +106,36 @@ class PqcSignatureAlgorithmTests(unittest.TestCase):
         cert = load_cert(os.path.join('pqc', 'ml_dsa_44.cer'))
         row = lint(cert, SIGNATURE_PROFILE)['signature_algorithm']
         self.assertEqual(row.content.split('\n')[0], 'ML-DSA-87 (2.16.840.1.101.3.4.3.19)')
+
+
+class EdwardsCurveTests(unittest.TestCase):
+    """FPKI policy doesn't approve Ed25519, Ed448, X25519 or X448, so every profile must warn about them"""
+
+    def check(self, cert, section, content, warning):
+        # only the algorithms matter here, so leave the extension checks out of it
+        cert['tbs_certificate']['extensions'] = x509.Extensions([])
+        # parse again so nothing cached for the original algorithm carries over
+        cert = parse_certificate(cert.dump(force=True))
+        profiles = glob.glob(os.path.join(CPCT_DIR, 'fpkilint', 'profiles', '*', '*', '*.json'))
+        self.assertTrue(profiles)
+        for profile in profiles:
+            with self.subTest(content, profile=profile):
+                row = lint(cert, profile)[section]
+                self.assertEqual(row.content.split('\n')[0], content)
+                self.assertEqual(row.analysis.strip(), warning)
+
+    def test_public_keys(self):
+        for name, oid, key_length in [('X25519', '1.3.101.110', 32), ('X448', '1.3.101.111', 56),
+                                      ('Ed25519', '1.3.101.112', 32), ('Ed448', '1.3.101.113', 57)]:
+            cert = load_cert('parse_cert_binary.cer')
+            cert['tbs_certificate']['subject_public_key_info'] = keys.PublicKeyInfo({
+                'algorithm': {'algorithm': oid}, 'public_key': b'\x01' * key_length})
+            self.check(cert, 'subject_public_key_info', '{} ({})'.format(name, oid), NOT_IN_PROFILE)
+
+    def test_signatures(self):
+        for name, oid in [('Ed25519', '1.3.101.112'), ('Ed448', '1.3.101.113')]:
+            cert = load_cert('parse_cert_binary.cer')
+            cert['signature_algorithm'] = algos.SignedDigestAlgorithm({'algorithm': oid})
+            cert['tbs_certificate']['signature'] = algos.SignedDigestAlgorithm({'algorithm': oid})
+            self.check(cert, 'signature_algorithm', '{} ({})'.format(name, oid),
+                       '**WARN**: Signature algorithm not included in option set')
