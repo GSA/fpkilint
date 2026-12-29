@@ -157,9 +157,10 @@ var fixNewLine = {
     }
 };
 
-var shortName = "Data Export", pageTitle = "", currentCertB64 = "";
+var shortName = "Data Export", pageTitle = "", currentCertB64 = "", latestVssResults = [];
 
 function runVssValidate() {
+    latestVssResults = [];
     if (!currentCertB64) { return; }
     $("#vss-results-row").show();
     $("#vss-results-box").html("<div class='text-muted'>Validating against KeySupport VSS policies...</div>");
@@ -172,8 +173,9 @@ function runVssValidate() {
                 $("#vss-results-box").html("<div class='callout callout-danger'>" + data.error + "</div>");
                 return;
             }
+            latestVssResults = data.results || [];
             var html = "<table class='table table-sm table-bordered mb-0'><thead><tr><th>VSS Policy</th><th>OID</th><th>Result</th><th>Path Len</th><th>Details</th></tr></thead><tbody>";
-            (data.results || []).forEach(function(item) {
+            latestVssResults.forEach(function(item) {
                 var ok = item.result === "SUCCESS";
                 var badge = ok ? "<span class='badge badge-success'>SUCCESS</span>" : "<span class='badge badge-danger'>" + item.result + "</span>";
                 html += "<tr><td>" + item.policyName + "</td><td><code>" + item.policyId + "</code></td><td>" + badge + "</td><td>" + (item.pathLen || 0) + "</td><td>" + (item.reason || "") + "</td></tr>";
@@ -228,6 +230,32 @@ var fileUpload = new Dropzone("#file-form", {
                                 alignment: 'left',
                                 fontSize: 14
                             };
+                            if (latestVssResults && latestVssResults.length > 0) {
+                                var vssBody = [[
+                                    { text: 'VSS Policy', bold: true },
+                                    { text: 'OID', bold: true },
+                                    { text: 'Result', bold: true },
+                                    { text: 'Path Len', bold: true },
+                                    { text: 'Details', bold: true }
+                                ]];
+                                latestVssResults.forEach(function(item) {
+                                    vssBody.push([
+                                        item.policyName || '',
+                                        item.policyId || '',
+                                        item.result || '',
+                                        String(item.pathLen || 0),
+                                        item.reason || ''
+                                    ]);
+                                });
+                                doc.content.push({ text: 'KeySupport VSS Policy Validation', bold: true, fontSize: 12, margin: [0, 12, 0, 6] });
+                                doc.content.push({
+                                    table: {
+                                        headerRows: 1,
+                                        widths: ['18%', '22%', '12%', '10%', '38%'],
+                                        body: vssBody
+                                    }
+                                });
+                            }
                         }
                     })
                 ]
