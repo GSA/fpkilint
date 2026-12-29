@@ -1,16 +1,24 @@
 version: 2
 updates:
+  # Python packages in cpct/requirements.txt
   - package-ecosystem: "pip"
     directory: "/cpct"
     schedule:
-      interval: "weekly"
+      interval: "daily"
 
+  # Dockerfile base images (python:3.14-slim and golang:1.27-bookworm)
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "daily"
+
+  # github.com/google/der-ascii, pinned by the tool directive in tools/der2ascii/go.mod
+  - package-ecosystem: "gomod"
+    directory: "/tools/der2ascii"
+    schedule:
+      interval: "daily"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "daily"

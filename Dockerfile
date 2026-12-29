@@ -1,9 +1,9 @@
-# google/der-ascii v0.12.0 declares go 1.27.
+# der2ascii version comes from tools/der2ascii/go.mod (Dependabot gomod).
 FROM golang:1.27-bookworm AS der2ascii
-COPY cpct/fpkilint/der2ascii.ref /tmp/der2ascii.ref
+WORKDIR /src
+COPY tools/der2ascii/go.mod tools/der2ascii/go.sum ./
 ENV CGO_ENABLED=0
-RUN ref=$(tr -d '[:space:]' < /tmp/der2ascii.ref) \
- && go install -trimpath "github.com/google/der-ascii/cmd/der2ascii@${ref}"
+RUN go install -trimpath github.com/google/der-ascii/cmd/der2ascii
 
 FROM python:3.14-slim
 

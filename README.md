@@ -40,7 +40,7 @@ docker build -t fpkilint:latest .
 docker run --rm -p 8000:8000 fpkilint:latest
 ```
 
-The image compiles `der2ascii` from [google/der-ascii](https://github.com/google/der-ascii) at the ref in `cpct/fpkilint/der2ascii.ref`. Do not commit a `der2ascii` binary.
+The image compiles `der2ascii` from [google/der-ascii](https://github.com/google/der-ascii) at the version in `tools/der2ascii/go.mod`. Do not commit a `der2ascii` binary.
 
 ## Reference Documents
 
