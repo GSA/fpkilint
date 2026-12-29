@@ -13,7 +13,7 @@ CPCT can be used either directly from Python (for batch linting / CI) or via the
 ### Prerequisites
 
 ```bash
-git clone https://github.com/GSA/fpkilint.git
+git clone https://github.com/grandamp/fpkilint.git
 cd fpkilint/cpct
 python3 -m venv .venv
 source .venv/bin/activate
@@ -55,8 +55,6 @@ python manage.py runserver
 ```
 
 Then open `http://127.0.0.1:8000/` in your browser.
-
-> **Note (Linux/macOS):** `cpct/cpct/settings.py` currently sets `DEBUG = False` and `ALLOWED_HOSTS = ['cpct.app.cloud.gov', 'cpct.cfapps.io']` on non-Windows platforms. For local use on Linux or macOS, update `DEBUG = True` and `ALLOWED_HOSTS = ['127.0.0.1', 'localhost']` in `cpct/cpct/settings.py` before starting `runserver`.
 
 ### Running Tests
 
