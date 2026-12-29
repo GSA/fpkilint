@@ -2,14 +2,16 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Optional, Tuple
 import urllib.request
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from fpkilint.cert_utils import get_extension_and_criticality, parse_certificate
@@ -23,21 +25,16 @@ STATIC_DIR = BASE_DIR / "profiles" / "static"
 ROOT_PATH = os.environ.get("ROOT_PATH", "").rstrip("/")
 VSS_BASE_URL = os.environ.get("VSS_BASE_URL", "https://keysupport.net").rstrip("/")
 
+logger = logging.getLogger("fpkilint")
+
 app = FastAPI(
     title="FPKI Certificate Linter",
     root_path=ROOT_PATH,
     docs_url=None,
 )
 
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
-
-
-@app.get("/static/{file_path:path}")
-async def serve_static(file_path: str):
-    target = (STATIC_DIR / file_path).resolve()
-    if not target.is_relative_to(STATIC_DIR.resolve()) or not target.is_file():
-        raise HTTPException(status_code=404, detail="Not Found")
-    return FileResponse(target)
 
 
 def _load_profiles_text() -> str:
@@ -270,8 +267,9 @@ async def api_lint(
     raw = await file.read()
     try:
         cert = parse_certificate(raw)
-    except Exception as exc:
-        return JSONResponse(status_code=400, content={"error": f"File could not be parsed: {exc}"})
+    except Exception:
+        logger.warning("Failed to parse uploaded certificate in /api/lint", exc_info=True)
+        return JSONResponse(status_code=400, content={"error": "File could not be parsed as an X.509 certificate."})
 
     data = json.loads(_load_profiles_text())
     try:
@@ -291,8 +289,9 @@ async def api_lint(
         b64 = base64.b64encode(cert.dump()).decode("ascii")
         try:
             resp["vss_results"] = _run_vss_all(b64)["results"]
-        except Exception as exc:
-            resp["vss_error"] = str(exc)
+        except Exception:
+            logger.warning("VSS validation failed in /api/lint", exc_info=True)
+            resp["vss_error"] = "VSS validation service unavailable."
     return resp
 
 
@@ -317,13 +316,14 @@ def _validate_one_vss_policy(cert_b64: str, pol: dict) -> dict:
             "reason": vr.get("invalidityReasonText", "") or "",
             "policyTree": vr.get("policyTree"),
         }
-    except Exception as exc:
+    except Exception:
+        logger.warning("VSS policy validation failed for %s", pid, exc_info=True)
         return {
             "policyId": pid,
             "policyName": pname,
             "result": "ERROR",
             "pathLen": 0,
-            "reason": str(exc),
+            "reason": "VSS validation request failed.",
         }
 
 
@@ -336,8 +336,9 @@ async def api_vss_validate(
         raw = await file.read()
         try:
             cert = parse_certificate(raw)
-        except Exception as exc:
-            return JSONResponse(status_code=400, content={"error": f"File could not be parsed: {exc}"})
+        except Exception:
+            logger.warning("Failed to parse uploaded certificate in /api/vss-validate", exc_info=True)
+            return JSONResponse(status_code=400, content={"error": "File could not be parsed as an X.509 certificate."})
         b64 = base64.b64encode(cert.dump()).decode("ascii")
     elif cert_b64:
         b64 = cert_b64.strip()
@@ -348,8 +349,9 @@ async def api_vss_validate(
         with urllib.request.urlopen(f"{VSS_BASE_URL}/vss/v2/policies", timeout=15) as resp:
             pol_data = json.load(resp)
         policies = pol_data.get("validationPolicies", [])
-    except Exception as exc:
-        return JSONResponse(status_code=502, content={"error": f"Failed to fetch VSS policies: {exc}"})
+    except Exception:
+        logger.warning("Failed to fetch VSS policies in /api/vss-validate", exc_info=True)
+        return JSONResponse(status_code=502, content={"error": "Failed to fetch VSS policies."})
 
     with ThreadPoolExecutor(max_workers=min(8, max(1, len(policies)))) as pool:
         results = list(pool.map(lambda p: _validate_one_vss_policy(b64, p), policies))
