@@ -1,3 +1,82 @@
-from django.test import TestCase
+# Run from the cpct directory: python -m unittest profiles.tests
+import json
+import os
+import unittest
 
-# Create your tests here.
+from asn1crypto import keys
+
+from fpkilint.cert_utils import parse_certificate
+from fpkilint.html_output import analyze_certificate
+from fpkilint.profile_conformance import check_cert_conformance
+
+CPCT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CERTS_DIR = os.path.join(os.path.dirname(CPCT_DIR), 'testdata', 'certs')
+
+SIGNATURE_PROFILE = 'common-ssp/2.2/ssp-08-ee-signature.json'
+KEY_MANAGEMENT_PROFILE = 'common-ssp/2.2/ssp-09-key-management.json'
+
+NOT_IN_PROFILE = '**WARN**: Algorithm not included in option set'
+
+
+def load_cert(name):
+    with open(os.path.join(CERTS_DIR, name), 'rb') as f:
+        return parse_certificate(f.read())
+
+
+def lint(cert, profile):
+    with open(os.path.join(CPCT_DIR, 'fpkilint', 'profiles', profile)) as f:
+        rows, _, _ = check_cert_conformance(cert, json.load(f))
+    return rows
+
+
+class PqcPublicKeyTests(unittest.TestCase):
+    """Certificates with ML-DSA and ML-KEM keys must be linted, not crash with KeyError"""
+
+    def check(self, cert_file, profile, name, oid, key_length):
+        cert = load_cert(os.path.join('pqc', cert_file))
+
+        row = lint(cert, profile)['subject_public_key_info']
+        header, _, key_text = row.content.partition('\n\n')
+        self.assertEqual(header, '{} ({})'.format(name, oid))
+        key = cert['tbs_certificate']['subject_public_key_info']['public_key'].native
+        self.assertEqual(len(key), key_length)
+        # the display drops the unused bits octet, and must show the whole key
+        self.assertEqual(bytes.fromhex(key_text), key)
+        # the Common 2.2 profiles predate PQC
+        self.assertEqual(row.analysis.strip(), NOT_IN_PROFILE)
+
+        # the path the web page uses
+        rows = analyze_certificate(cert, profile)[0]
+        self.assertIn('Subject Public Key', [r['name'] for r in rows])
+
+    def test_ml_dsa_44(self):
+        self.check('ml_dsa_44.cer', SIGNATURE_PROFILE, 'ML-DSA-44', '2.16.840.1.101.3.4.3.17', 1312)
+
+    def test_ml_dsa_65(self):
+        self.check('ml_dsa_65.cer', SIGNATURE_PROFILE, 'ML-DSA-65', '2.16.840.1.101.3.4.3.18', 1952)
+
+    def test_ml_dsa_87(self):
+        self.check('ml_dsa_87.cer', SIGNATURE_PROFILE, 'ML-DSA-87', '2.16.840.1.101.3.4.3.19', 2592)
+
+    def test_ml_kem_512(self):
+        self.check('ml_kem_512.cer', KEY_MANAGEMENT_PROFILE, 'ML-KEM-512', '2.16.840.1.101.3.4.4.1', 800)
+
+    def test_ml_kem_768(self):
+        self.check('ml_kem_768.cer', KEY_MANAGEMENT_PROFILE, 'ML-KEM-768', '2.16.840.1.101.3.4.4.2', 1184)
+
+    def test_ml_kem_1024(self):
+        self.check('ml_kem_1024.cer', KEY_MANAGEMENT_PROFILE, 'ML-KEM-1024', '2.16.840.1.101.3.4.4.3', 1568)
+
+
+class RsaPublicKeyTests(unittest.TestCase):
+    """The PQC handling must not change how known algorithms are parsed and displayed"""
+
+    def test_rsa(self):
+        cert = load_cert('parse_cert_binary.cer')
+        spki = cert['tbs_certificate']['subject_public_key_info']
+        self.assertIsInstance(spki['public_key'].parsed, keys.RSAPublicKey)
+
+        row = lint(cert, SIGNATURE_PROFILE)['subject_public_key_info']
+        self.assertEqual(row.content.split('\n')[0],
+                         'RSA-{} (1.2.840.113549.1.1.1)'.format(spki.bit_size))
+        self.assertNotIn(NOT_IN_PROFILE, row.analysis)

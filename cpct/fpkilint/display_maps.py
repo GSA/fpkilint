@@ -251,6 +251,14 @@ public_key_algorithm_display_map = {
     '1.2.840.10045.2.1': 'EC',
     # https://tools.ietf.org/html/rfc3279#page-10
     '1.2.840.10046.2.1': 'DH',
+    # https://www.rfc-editor.org/rfc/rfc9881 (ML-DSA)
+    '2.16.840.1.101.3.4.3.17': 'ML-DSA-44',
+    '2.16.840.1.101.3.4.3.18': 'ML-DSA-65',
+    '2.16.840.1.101.3.4.3.19': 'ML-DSA-87',
+    # https://www.rfc-editor.org/rfc/rfc9935 (ML-KEM)
+    '2.16.840.1.101.3.4.4.1': 'ML-KEM-512',
+    '2.16.840.1.101.3.4.4.2': 'ML-KEM-768',
+    '2.16.840.1.101.3.4.4.3': 'ML-KEM-1024',
 }
 
 signature_algorithm_display_map = {
