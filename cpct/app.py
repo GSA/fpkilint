@@ -130,12 +130,22 @@ async def upload_file(
     )
 
 
+def _run_vss_all(cert_b64: str) -> dict:
+    with urllib.request.urlopen(f"{VSS_BASE_URL}/vss/v2/policies", timeout=15) as resp:
+        pol_data = json.load(resp)
+    policies = pol_data.get("validationPolicies", [])
+    with ThreadPoolExecutor(max_workers=min(8, max(1, len(policies)))) as pool:
+        results = list(pool.map(lambda p: _validate_one_vss_policy(cert_b64, p), policies))
+    return {"vssBaseUrl": VSS_BASE_URL, "results": results}
+
+
 @app.post("/api/lint")
 async def api_lint(
     file: UploadFile = File(...),
     profile: int = Form(0),
     version: int = Form(0),
     type: int = Form(0),
+    include_vss: bool = Form(False),
 ):
     raw = await file.read()
     try:
@@ -150,13 +160,20 @@ async def api_lint(
         return JSONResponse(status_code=400, content={"error": "Invalid profile/version/type index"})
 
     rows, cert_type, policy_str, url, short_name = analyze_certificate(cert, template)
-    return {
+    resp = {
         "short_name": short_name,
         "policy": policy_str,
         "profile": cert_type,
         "url": url,
         "rows": rows,
     }
+    if include_vss:
+        b64 = base64.b64encode(cert.dump()).decode("ascii")
+        try:
+            resp["vss_results"] = _run_vss_all(b64)["results"]
+        except Exception as exc:
+            resp["vss_error"] = str(exc)
+    return resp
 
 
 def _validate_one_vss_policy(cert_b64: str, pol: dict) -> dict:
