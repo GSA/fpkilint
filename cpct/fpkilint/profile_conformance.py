@@ -1524,7 +1524,8 @@ def lint_signature_algorithm(config_options, cert):
     sig_alg = cert['signature_algorithm']['algorithm']
     tbs_alg = cert['tbs_certificate']['signature']['algorithm']
 
-    r.add_content("{} ({})".format(sig_alg.native.replace('_', '-'), sig_alg.dotted))
+    sig_display = signature_algorithm_display_map.get(sig_alg.dotted, sig_alg.native.replace('_', '-'))
+    r.add_content("{} ({})".format(sig_display, sig_alg.dotted))
 
     if sig_alg != tbs_alg:
         r.add_error("Signature algorithm ({}) does not match TBSCertificate::signature ({})".format(
