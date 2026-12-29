@@ -1,7 +1,10 @@
+import base64
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
 from typing import Optional
+import urllib.request
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.openapi.docs import get_swagger_ui_html
@@ -17,6 +20,7 @@ TEMPLATES_DIR = BASE_DIR / "profiles" / "templates"
 STATIC_DIR = BASE_DIR / "profiles" / "static"
 
 ROOT_PATH = os.environ.get("ROOT_PATH", "").rstrip("/")
+VSS_BASE_URL = os.environ.get("VSS_BASE_URL", "https://keysupport.net").rstrip("/")
 
 app = FastAPI(
     title="FPKI Certificate Linter",
@@ -110,6 +114,7 @@ async def upload_file(
             "<div class='callout callout-danger' style='border-radius:5px;'>Unrecoverable Error</div>"
         )
 
+    cert_b64 = base64.b64encode(cert.dump()).decode("ascii")
     return templates.TemplateResponse(
         request,
         "result.html",
@@ -119,6 +124,7 @@ async def upload_file(
             "string": string,
             "url": url,
             "short_name": short_name,
+            "cert_b64": cert_b64,
             "root_path": _root_prefix(request),
         },
     )
@@ -151,6 +157,66 @@ async def api_lint(
         "url": url,
         "rows": rows,
     }
+
+
+def _validate_one_vss_policy(cert_b64: str, pol: dict) -> dict:
+    pid = pol.get("validationPolicyId", "")
+    pname = pol.get("validationPolicyName", "")
+    payload = json.dumps({"validationPolicyId": pid, "x509Certificate": cert_b64}).encode("utf-8")
+    req = urllib.request.Request(
+        f"{VSS_BASE_URL}/vss/v2/validate",
+        data=payload,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            data = json.load(resp)
+        vr = data.get("validationResult", {})
+        return {
+            "policyId": pid,
+            "policyName": pname,
+            "result": vr.get("result", "UNKNOWN"),
+            "pathLen": len(vr.get("x509CertificatePath", [])),
+            "reason": vr.get("invalidityReasonText", "") or "",
+        }
+    except Exception as exc:
+        return {
+            "policyId": pid,
+            "policyName": pname,
+            "result": "ERROR",
+            "pathLen": 0,
+            "reason": str(exc),
+        }
+
+
+@app.post("/api/vss-validate")
+async def api_vss_validate(
+    file: Optional[UploadFile] = File(None),
+    cert_b64: Optional[str] = Form(None),
+):
+    if file is not None:
+        raw = await file.read()
+        try:
+            cert = parse_certificate(raw)
+        except Exception as exc:
+            return JSONResponse(status_code=400, content={"error": f"File could not be parsed: {exc}"})
+        b64 = base64.b64encode(cert.dump()).decode("ascii")
+    elif cert_b64:
+        b64 = cert_b64.strip()
+    else:
+        return JSONResponse(status_code=400, content={"error": "Provide file or cert_b64"})
+
+    try:
+        with urllib.request.urlopen(f"{VSS_BASE_URL}/vss/v2/policies", timeout=15) as resp:
+            pol_data = json.load(resp)
+        policies = pol_data.get("validationPolicies", [])
+    except Exception as exc:
+        return JSONResponse(status_code=502, content={"error": f"Failed to fetch VSS policies: {exc}"})
+
+    with ThreadPoolExecutor(max_workers=min(8, max(1, len(policies)))) as pool:
+        results = list(pool.map(lambda p: _validate_one_vss_policy(b64, p), policies))
+
+    return {"vssBaseUrl": VSS_BASE_URL, "results": results}
 
 
 @app.get("/help/", response_class=HTMLResponse)

@@ -7,7 +7,15 @@
                 <a href="{{ url }}" style="font-size:.9em;margin-left:57px;" target="_blank" rel="noopener">{{ url }}</a><br/>
                 <strong>Profile:</strong> {{ type }}
             </div>
+            <div style="float:right;margin-top:8px;">
+                <button type="button" id="vss-validate-btn" class="btn btn-sm btn-outline-primary">Validate Against VSS Policies</button>
+            </div>
         </th>
+    </tr>
+    <tr id="vss-results-row" style="display:none;">
+        <td colspan="3" style="padding:10px 0;">
+            <div id="vss-results-box"></div>
+        </td>
     </tr>
 
     <tr>
@@ -48,4 +56,6 @@
     shortName = {{ short_name | tojson }};
     pageTitle = {{ (string ~ "
 " ~ type) | tojson }};
+    currentCertB64 = {{ cert_b64 | tojson }};
+    if (typeof bindVssValidate === "function") { bindVssValidate(); }
 </script>
