@@ -159,36 +159,31 @@ var fixNewLine = {
 
 var shortName = "Data Export", pageTitle = "", currentCertB64 = "";
 
-function bindVssValidate() {
-    $("#vss-validate-btn").off("click").on("click", function() {
-        var btn = $(this);
-        btn.prop("disabled", true).text("Validating against VSS...");
-        $("#vss-results-row").show();
-        $("#vss-results-box").html("<div class='text-muted'>Querying " + rootPath + "/api/vss-validate...</div>");
-        var fd = new FormData();
-        fd.append("cert_b64", currentCertB64);
-        fetch(rootPath + "/api/vss-validate", { method: "POST", body: fd })
-            .then(function(r) { return r.json(); })
-            .then(function(data) {
-                btn.prop("disabled", false).text("Validate Against VSS Policies");
-                if (data.error) {
-                    $("#vss-results-box").html("<div class='callout callout-danger'>" + data.error + "</div>");
-                    return;
-                }
-                var html = "<table class='table table-sm table-bordered mb-0'><thead><tr><th>Policy</th><th>OID</th><th>Result</th><th>Path Len</th><th>Details</th></tr></thead><tbody>";
-                (data.results || []).forEach(function(item) {
-                    var ok = item.result === "SUCCESS";
-                    var badge = ok ? "<span class='badge badge-success'>SUCCESS</span>" : "<span class='badge badge-danger'>" + item.result + "</span>";
-                    html += "<tr><td>" + item.policyName + "</td><td><code>" + item.policyId + "</code></td><td>" + badge + "</td><td>" + (item.pathLen || 0) + "</td><td>" + (item.reason || "") + "</td></tr>";
-                });
-                html += "</tbody></table>";
-                $("#vss-results-box").html(html);
-            })
-            .catch(function(err) {
-                btn.prop("disabled", false).text("Validate Against VSS Policies");
-                $("#vss-results-box").html("<div class='callout callout-danger'>VSS validation failed: " + err + "</div>");
+function runVssValidate() {
+    if (!currentCertB64) { return; }
+    $("#vss-results-row").show();
+    $("#vss-results-box").html("<div class='text-muted'>Validating against KeySupport VSS policies...</div>");
+    var fd = new FormData();
+    fd.append("cert_b64", currentCertB64);
+    fetch(rootPath + "/api/vss-validate", { method: "POST", body: fd })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.error) {
+                $("#vss-results-box").html("<div class='callout callout-danger'>" + data.error + "</div>");
+                return;
+            }
+            var html = "<table class='table table-sm table-bordered mb-0'><thead><tr><th>VSS Policy</th><th>OID</th><th>Result</th><th>Path Len</th><th>Details</th></tr></thead><tbody>";
+            (data.results || []).forEach(function(item) {
+                var ok = item.result === "SUCCESS";
+                var badge = ok ? "<span class='badge badge-success'>SUCCESS</span>" : "<span class='badge badge-danger'>" + item.result + "</span>";
+                html += "<tr><td>" + item.policyName + "</td><td><code>" + item.policyId + "</code></td><td>" + badge + "</td><td>" + (item.pathLen || 0) + "</td><td>" + (item.reason || "") + "</td></tr>";
             });
-    });
+            html += "</tbody></table>";
+            $("#vss-results-box").html(html);
+        })
+        .catch(function(err) {
+            $("#vss-results-box").html("<div class='callout callout-danger'>VSS validation failed: " + err + "</div>");
+        });
 }
 var fileUpload = new Dropzone("#file-form", {
     url: rootPath + "/file/",
