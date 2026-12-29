@@ -1,6 +1,21 @@
 import base64
-from asn1crypto import pem, x509
+from asn1crypto import keys, pem, x509
+from asn1crypto.core import OctetBitString
 from fpkilint.name_utils import get_general_name_string, get_general_name_type, get_short_name_from_dn
+
+# asn1crypto raises KeyError as soon as a SubjectPublicKeyInfo with an algorithm it doesn't know (e.g. ML-DSA,
+# ML-KEM) is accessed. Treat those keys as opaque bit strings instead, so the rest of the certificate can be checked.
+_asn1crypto_public_key_spec = keys.PublicKeyInfo._spec_callbacks['public_key']
+
+
+def _public_key_spec(public_key_info):
+    try:
+        return _asn1crypto_public_key_spec(public_key_info)
+    except KeyError:
+        return OctetBitString, None
+
+
+keys.PublicKeyInfo._spec_callbacks = {'public_key': _public_key_spec}
 
 
 def parse_certificate(byte_data):
