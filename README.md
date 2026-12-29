@@ -47,7 +47,7 @@ docker build -t fpkilint:latest .
 docker run --rm -p 8000:8000 fpkilint:latest
 ```
 
-DER display still shells out to the Linux `der2ascii` binary at `cpct/fpkilint/der2ascii`, which the image marks executable. Do not add `der2ascii.exe` or `der2ascii.darwin`.
+DER display shells out to `der2ascii` from [google/der-ascii](https://github.com/google/der-ascii). The image compiles the ref in `cpct/fpkilint/der2ascii.ref` (`v0.12.0`). Do not commit a `der2ascii` binary.
 
 ### Lint from Python inside the image
 

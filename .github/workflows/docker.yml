@@ -17,6 +17,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.14"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27"
+      - name: Install der2ascii from the pinned upstream ref
+        run: |
+          ref=$(tr -d '[:space:]' < cpct/fpkilint/der2ascii.ref)
+          CGO_ENABLED=0 go install -trimpath "github.com/google/der-ascii/cmd/der2ascii@${ref}"
+          install -m 0755 "$(go env GOPATH)/bin/der2ascii" cpct/fpkilint/der2ascii
       - name: Install dependencies
         run: pip install -r cpct/requirements.txt
       - name: Run unit tests

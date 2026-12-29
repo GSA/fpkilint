@@ -1,7 +1,7 @@
 import subprocess
 from pathlib import Path
 
-# Linux ELF helper baked into the Dockerfile image. Windows and macOS builds are not shipped.
+# Built in the image from github.com/google/der-ascii at the ref in der2ascii.ref.
 _DER2ASCII = Path(__file__).resolve().with_name("der2ascii")
 
 

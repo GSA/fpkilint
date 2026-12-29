@@ -3,7 +3,8 @@
 cpct/fpkilint/test/
 cpct/fpkilint/cmd/
 
-# Host-native helpers are out of scope; the image uses cpct/fpkilint/der2ascii only.
+# der2ascii is built from der2ascii.ref. Do not commit a binary.
+cpct/fpkilint/der2ascii
 cpct/fpkilint/der2ascii.exe
 cpct/fpkilint/der2ascii.darwin
 
