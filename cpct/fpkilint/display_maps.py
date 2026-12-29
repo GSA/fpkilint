@@ -253,6 +253,13 @@ public_key_algorithm_display_map = {
     '1.2.840.10046.2.1': 'DH',
 }
 
+signature_algorithm_display_map = {
+    # https://www.rfc-editor.org/rfc/rfc9881 (ML-DSA)
+    '2.16.840.1.101.3.4.3.17': 'ML-DSA-44',
+    '2.16.840.1.101.3.4.3.18': 'ML-DSA-65',
+    '2.16.840.1.101.3.4.3.19': 'ML-DSA-87',
+}
+
 map_extension_oid_to_display = {
     '2.5.29.9': 'Subject Directory Attributes',
     '2.5.29.14': 'Key Identifier',
