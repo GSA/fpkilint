@@ -158,6 +158,90 @@ var fixNewLine = {
 };
 
 var shortName = "Data Export", pageTitle = "", currentCertB64 = "", latestVssResults = [];
+var autoProfile = {{ auto_profile | tojson }};
+var autoVersion = {{ auto_version | tojson }};
+var autoType = {{ auto_type | tojson }};
+var autoResultHtml = {{ auto_result_html | tojson }};
+var autoError = {{ auto_error | tojson }};
+
+function renderLintResult(responseHtml) {
+    $("#menu").css("display", "");
+    $("#logo").appendTo("#left-logo");
+    $("#anav").animate({height: "100px"}, 500);
+    $("#collapse-menu").css("position", "fixed");
+    $("#content-row").show();
+    $("#result").html(responseHtml);
+
+    if ($("#result-table").length) {
+        $("#result-table").DataTable({
+            "paging": false,
+            "ordering": false,
+            searchHighlight: true,
+            dom: 'Bfrtip',
+            "oLanguage": {
+                "sSearch": "<i class=\"fas fa-search\"></i>"
+            },
+            buttons: [
+                $.extend(true, {}, fixNewLine, {
+                    extend: 'excelHtml5',
+                    title: shortName,
+                    text: '<i class="far fa-file-excel"></i> XLS'
+                }),
+                $.extend(true, {}, fixNewLine, {
+                    extend: 'pdfHtml5',
+                    title: shortName,
+                    text: '<i class="far fa-file-pdf"></i> PDF',
+                    orientation: 'landscape',
+                    messageTop: pageTitle,
+                    customize: function(doc) {
+                        doc.content[2].table.widths = ['15%', '65%', '20%'];
+                        doc.pageMargins = [20, 20, 20, 20];
+                        doc.defaultStyle.fontSize = 10;
+                        doc.defaultStyle.fontFamily = "Courier New";
+                        doc.styles.tableHeader.fontSize = 12;
+                        doc.styles.title.fontSize = 10;
+                        doc.content[0].text = doc.content[0].text.trim();
+                        doc.styles.title = {
+                            alignment: 'left',
+                            fontSize: 14
+                        };
+                        if (latestVssResults && latestVssResults.length > 0) {
+                            var vssBody = [[
+                                { text: 'VSS Policy', bold: true },
+                                { text: 'OID', bold: true },
+                                { text: 'Result', bold: true },
+                                { text: 'Path Len', bold: true },
+                                { text: 'Details', bold: true }
+                            ]];
+                            latestVssResults.forEach(function(item) {
+                                var detailText = item.reason || '';
+                                if (item.result === 'SUCCESS' && item.policyTree) {
+                                    detailText = formatPolicyTreeText(item.policyTree, '');
+                                }
+                                vssBody.push([
+                                    item.policyName || '',
+                                    item.policyId || '',
+                                    item.result || '',
+                                    String(item.pathLen || 0),
+                                    detailText
+                                ]);
+                            });
+                            doc.content.push({ text: 'KeySupport VSS Policy Validation', bold: true, fontSize: 12, margin: [0, 12, 0, 6] });
+                            doc.content.push({
+                                table: {
+                                    headerRows: 1,
+                                    widths: ['18%', '22%', '12%', '10%', '38%'],
+                                    body: vssBody
+                                }
+                            });
+                        }
+                    }
+                })
+            ]
+        });
+        updateSummary();
+    }
+}
 
 function formatPolicyTreeText(node, indent) {
     if (!node) { return ""; }
@@ -228,80 +312,7 @@ var fileUpload = new Dropzone("#file-form", {
     url: rootPath + "/file/",
     success: function(file, response) {
         if ($("#id_type").val()) {
-            $("#menu").css("display", "");
-            $("#logo").appendTo("#left-logo");
-            $("#anav").animate({height: "100px"}, 500);
-            $("#collapse-menu").css("position", "fixed");
-            $("#content-row").show();
-            $("#result").html(response);
-
-            $("#result-table").DataTable({
-                "paging": false,
-                "ordering": false,
-                searchHighlight: true,
-                dom: 'Bfrtip',
-                "oLanguage": {
-                    "sSearch": "<i class=\"fas fa-search\"></i>"
-                },
-                buttons: [
-                    $.extend(true, {}, fixNewLine, {
-                        extend: 'excelHtml5',
-                        title: shortName,
-                        text: '<i class="far fa-file-excel"></i> XLS'
-                    }),
-                    $.extend(true, {}, fixNewLine, {
-                        extend: 'pdfHtml5',
-                        title: shortName,
-                        text: '<i class="far fa-file-pdf"></i> PDF',
-                        orientation: 'landscape',
-                        messageTop: pageTitle,
-                        customize: function(doc) {
-                            doc.content[2].table.widths = ['15%', '65%', '20%'];
-                            doc.pageMargins = [20, 20, 20, 20];
-                            doc.defaultStyle.fontSize = 10;
-                            doc.defaultStyle.fontFamily = "Courier New";
-                            doc.styles.tableHeader.fontSize = 12;
-                            doc.styles.title.fontSize = 10;
-                            doc.content[0].text = doc.content[0].text.trim();
-                            doc.styles.title = {
-                                alignment: 'left',
-                                fontSize: 14
-                            };
-                            if (latestVssResults && latestVssResults.length > 0) {
-                                var vssBody = [[
-                                    { text: 'VSS Policy', bold: true },
-                                    { text: 'OID', bold: true },
-                                    { text: 'Result', bold: true },
-                                    { text: 'Path Len', bold: true },
-                                    { text: 'Details', bold: true }
-                                ]];
-                                latestVssResults.forEach(function(item) {
-                                    var detailText = item.reason || '';
-                                    if (item.result === 'SUCCESS' && item.policyTree) {
-                                        detailText = formatPolicyTreeText(item.policyTree, '');
-                                    }
-                                    vssBody.push([
-                                        item.policyName || '',
-                                        item.policyId || '',
-                                        item.result || '',
-                                        String(item.pathLen || 0),
-                                        detailText
-                                    ]);
-                                });
-                                doc.content.push({ text: 'KeySupport VSS Policy Validation', bold: true, fontSize: 12, margin: [0, 12, 0, 6] });
-                                doc.content.push({
-                                    table: {
-                                        headerRows: 1,
-                                        widths: ['18%', '22%', '12%', '10%', '38%'],
-                                        body: vssBody
-                                    }
-                                });
-                            }
-                        }
-                    })
-                ]
-            });
-            updateSummary();
+            renderLintResult(response);
         }
     },
     error: function(file, response) {
@@ -392,6 +403,19 @@ $(document).ready(function($) {
     $("#id_type").change(function() {
         resetFiles();
     });
+    if (autoProfile !== null && autoVersion !== null && autoType !== null) {
+        $("#id_profile").val(String(autoProfile));
+        updateVersion();
+        $("#id_version").val(String(autoVersion));
+        updateType();
+        $("#id_type").val(String(autoType));
+        if (autoResultHtml) {
+            renderLintResult(autoResultHtml);
+        }
+    } else if (autoError) {
+        $("#content-row").show();
+        $("#result").html("<div class='callout callout-danger' style='border-radius:5px;'>" + autoError + "</div>");
+    }
 });
 
 var problemsOnly = false;
