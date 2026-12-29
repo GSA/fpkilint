@@ -8,10 +8,9 @@ from pathlib import Path
 from typing import Optional, Tuple
 import urllib.request
 
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.openapi.docs import get_swagger_ui_html
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from fpkilint.cert_utils import get_extension_and_criticality, parse_certificate
@@ -33,8 +32,22 @@ app = FastAPI(
     docs_url=None,
 )
 
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+_STATIC_ROOT = STATIC_DIR.resolve()
+_STATIC_FILES = {
+    p.relative_to(_STATIC_ROOT).as_posix(): p
+    for p in _STATIC_ROOT.rglob("*")
+    if p.is_file() and p.resolve().is_relative_to(_STATIC_ROOT)
+}
+
+
+@app.get("/static/{file_path:path}")
+async def serve_static(file_path: str):
+    target = _STATIC_FILES.get(file_path.lstrip("/"))
+    if target is None:
+        raise HTTPException(status_code=404, detail="Not Found")
+    return FileResponse(target)
 
 
 def _load_profiles_text() -> str:
