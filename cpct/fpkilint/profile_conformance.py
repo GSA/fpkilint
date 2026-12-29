@@ -1524,7 +1524,8 @@ def lint_signature_algorithm(config_options, cert):
     sig_alg = cert['signature_algorithm']['algorithm']
     tbs_alg = cert['tbs_certificate']['signature']['algorithm']
 
-    r.add_content("{} ({})".format(sig_alg.native.replace('_', '-'), sig_alg.dotted))
+    sig_alg_display = signature_algorithm_display_map.get(sig_alg.dotted, sig_alg.native.replace('_', '-'))
+    r.add_content("{} ({})".format(sig_alg_display, sig_alg.dotted))
 
     if sig_alg != tbs_alg:
         r.add_error("Signature algorithm ({}) does not match TBSCertificate::signature ({})".format(
@@ -1620,6 +1621,17 @@ def lint_serial_number(config_options, cert):
 # min_size	INT	0, N	If non-zero, min key size (in bits)
 # max_size	INT	0, N	If non-zero, max key size (in bits)
 
+def _public_key_bit_size(public_key_info):
+    """Key size in bits, or None for keys without one. ML-DSA and ML-KEM names already include the parameter set."""
+    if public_key_info.algorithm in ('rsassa_pss', 'rsaes_oaep'):
+        # asn1crypto only computes a size for plain RSA, so round the modulus up to whole bytes the same way
+        modulus_bits = public_key_info['public_key'].parsed['modulus'].native.bit_length()
+        return (modulus_bits + 7) // 8 * 8
+    if public_key_info.algorithm in ('rsa', 'dsa', 'ec'):
+        return public_key_info.bit_size
+    return None
+
+
 def lint_subject_public_key_info(config_options, cert):
     r = OutputRow("Subject Public Key")
 
@@ -1627,9 +1639,9 @@ def lint_subject_public_key_info(config_options, cert):
     public_key_alg = public_key_info['algorithm']['algorithm'].dotted
 
     alg_display = public_key_algorithm_display_map.get(public_key_alg, "Unknown")
-    # asn1crypto can only compute a size for these. ML-DSA and ML-KEM names already include the parameter set.
-    if public_key_info.algorithm in ('rsa', 'rsassa_pss', 'dsa', 'ec'):
-        alg_display = '{}-{}'.format(alg_display, public_key_info.bit_size)
+    key_size = _public_key_bit_size(public_key_info)
+    if key_size is not None:
+        alg_display = '{}-{}'.format(alg_display, key_size)
 
     r.add_content('{} ({})'.format(alg_display, public_key_alg))
     r.add_content("")

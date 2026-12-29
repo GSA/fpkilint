@@ -80,3 +80,28 @@ class RsaPublicKeyTests(unittest.TestCase):
         self.assertEqual(row.content.split('\n')[0],
                          'RSA-{} (1.2.840.113549.1.1.1)'.format(spki.bit_size))
         self.assertNotIn(NOT_IN_PROFILE, row.analysis)
+
+
+class RsaPssPublicKeyTests(unittest.TestCase):
+    """RSASSA-PSS keys need their own size calculation"""
+
+    def test_rsassa_pss(self):
+        cert = load_cert('parse_cert_binary.cer')
+        spki = cert['tbs_certificate']['subject_public_key_info']
+        rsa_size = spki.bit_size
+        spki['algorithm'] = keys.PublicKeyAlgorithm({'algorithm': 'rsassa_pss'})
+        # parse again so nothing cached for the RSA key carries over
+        cert = parse_certificate(cert.dump(force=True))
+
+        row = lint(cert, SIGNATURE_PROFILE)['subject_public_key_info']
+        self.assertEqual(row.content.split('\n')[0],
+                         'RSASSA-PSS-{} (1.2.840.113549.1.1.10)'.format(rsa_size))
+
+
+class PqcSignatureAlgorithmTests(unittest.TestCase):
+    """The PQC test certificates are signed with ML-DSA-87"""
+
+    def test_ml_dsa_87_name(self):
+        cert = load_cert(os.path.join('pqc', 'ml_dsa_44.cer'))
+        row = lint(cert, SIGNATURE_PROFILE)['signature_algorithm']
+        self.assertEqual(row.content.split('\n')[0], 'ML-DSA-87 (2.16.840.1.101.3.4.3.19)')
