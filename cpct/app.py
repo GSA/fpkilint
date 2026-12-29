@@ -3,8 +3,8 @@ import os
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, File, Form, Request, UploadFile
-from fastapi import HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.openapi.docs import get_swagger_ui_html
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
@@ -21,6 +21,7 @@ ROOT_PATH = os.environ.get("ROOT_PATH", "").rstrip("/")
 app = FastAPI(
     title="FPKI Certificate Linter",
     root_path=ROOT_PATH,
+    docs_url=None,
 )
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
@@ -43,6 +44,17 @@ def _root_prefix(request: Request) -> str:
     if forwarded:
         return forwarded
     return request.scope.get("root_path", "").rstrip("/")
+
+
+@app.get("/docs", include_in_schema=False)
+async def custom_swagger_ui_html(request: Request):
+    prefix = _root_prefix(request)
+    return get_swagger_ui_html(
+        openapi_url=f"{prefix}/openapi.json",
+        title="FPKI Certificate Linter - Swagger UI",
+        swagger_js_url=f"{prefix}/static/vendor/swagger-ui-bundle.js",
+        swagger_css_url=f"{prefix}/static/vendor/swagger-ui.css",
+    )
 
 
 @app.get("/healthz")
