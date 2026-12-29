@@ -19,7 +19,7 @@ STATIC_DIR = BASE_DIR / "profiles" / "static"
 ROOT_PATH = os.environ.get("ROOT_PATH", "").rstrip("/")
 
 app = FastAPI(
-    title="X.509 Certificate Profile Conformance Linter",
+    title="FPKI Certificate Linter",
     root_path=ROOT_PATH,
 )
 

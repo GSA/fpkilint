@@ -1,4 +1,4 @@
-## X.509 Certificate Profile Conformance Linter (`fpkilint`)
+## FPKI Certificate Linter (`fpkilint`)
 
 `fpkilint` analyzes X.509 certificates for conformance against Federal PKI (FPKI) certificate profiles—including Common Policy SSP, Federal Bridge (FBCA), PIV-I, and draft PQC (`ML-DSA` / `ML-KEM`) profiles—using `pyasn1` and `cryptography`.
 
