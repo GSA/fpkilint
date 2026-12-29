@@ -4,7 +4,7 @@
             <div style="float:left;">
                 <h3>{{ short_name }}</h3>
                 <strong>Policy:</strong> {{ string }}<br />
-                <a href="{{ url }}" style="font-size:.9em;margin-left:57px;">{{ url }}</a><br/>
+                <a href="{{ url }}" style="font-size:.9em;margin-left:57px;" target="_blank" rel="noopener">{{ url }}</a><br/>
                 <strong>Profile:</strong> {{ type }}
             </div>
         </th>
@@ -30,13 +30,13 @@
         {% for r in rows %}
             <tr class="{% if r.analysis %}problem{% else %}no-problem{% endif %}">
                 <td style="max-width:100px;">{{ r.name }}</td>
-                <td style="max-width:700px;" class="dont-break-out">{{ r.content|safe }}</td>
+                <td style="max-width:700px;" class="dont-break-out">{{ r.content | safe }}</td>
 
                     {% if r.analysis %}
-                        <td style="max-width:150px;">{{ r.analysis|safe }}</td>
+                        <td style="max-width:150px;">{{ r.analysis | safe }}</td>
                     {% else %}
                         <td style="max-width:150px;text-align:center;">
-                        <img class=ok-result src="/static/check-circle.svg" border=0 width=20 style="margin-left:auto;margin-right:auto;"/>
+                        <img class="ok-result" src="{{ root_path }}/static/check-circle.svg" border="0" width="20" style="margin-left:auto;margin-right:auto;"/>
                         </td>
                     {% endif %}
 
@@ -45,6 +45,7 @@
     </tbody>
 </table>
 <script>
-    shortName = "{{ short_name }}";
-    pageTitle = "{{ string }} \n {{ type }}"
+    shortName = {{ short_name | tojson }};
+    pageTitle = {{ (string ~ "
+" ~ type) | tojson }};
 </script>

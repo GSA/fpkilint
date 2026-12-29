@@ -1,0 +1,143 @@
+import json
+import os
+from pathlib import Path
+from typing import Optional
+
+from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from fpkilint.cert_utils import parse_certificate
+from fpkilint.html_output import analyze_certificate
+
+BASE_DIR = Path(__file__).resolve().parent
+PROFILES_JSON = BASE_DIR / "profiles" / "profiles.json"
+TEMPLATES_DIR = BASE_DIR / "profiles" / "templates"
+STATIC_DIR = BASE_DIR / "profiles" / "static"
+
+ROOT_PATH = os.environ.get("ROOT_PATH", "").rstrip("/")
+
+app = FastAPI(
+    title="X.509 Certificate Profile Conformance Linter",
+    root_path=ROOT_PATH,
+)
+
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+
+def _load_profiles_text() -> str:
+    return PROFILES_JSON.read_text(encoding="utf-8")
+
+
+def _root_prefix(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-prefix", "").rstrip("/")
+    if forwarded:
+        return forwarded
+    return request.scope.get("root_path", "").rstrip("/")
+
+
+@app.get("/healthz")
+async def healthz():
+    return {"status": "ok"}
+
+
+@app.get("/", response_class=HTMLResponse)
+async def dashboard(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "upload.html",
+        {
+            "profiles": _load_profiles_text(),
+            "root_path": _root_prefix(request),
+        },
+    )
+
+
+@app.post("/file/", response_class=HTMLResponse)
+async def upload_file(
+    request: Request,
+    file: Optional[UploadFile] = File(None),
+    profile: Optional[str] = Form(None),
+    version: Optional[str] = Form(None),
+    type: Optional[str] = Form(None),
+):
+    if file is None or profile is None or version is None or type is None:
+        return HTMLResponse(
+            "<div class='callout callout-danger' style='border-radius:5px;'>You must select a profile.</div>"
+        )
+
+    raw = await file.read()
+    try:
+        cert = parse_certificate(raw)
+    except Exception:
+        return HTMLResponse(
+            "<div class='callout callout-danger' style='border-radius:5px;'>File could not be parsed</div>"
+        )
+
+    data = json.loads(_load_profiles_text())
+    try:
+        template = data["profiles"][int(profile)]["versions"][int(version)]["cert_types"][int(type)]["template"]
+    except Exception:
+        return HTMLResponse(
+            "<div class='callout callout-danger' style='border-radius:5px;'>Invalid Template</div>"
+        )
+
+    try:
+        rows, cert_type, string, url, short_name = analyze_certificate(cert, template)
+    except Exception:
+        return HTMLResponse(
+            "<div class='callout callout-danger' style='border-radius:5px;'>Unrecoverable Error</div>"
+        )
+
+    return templates.TemplateResponse(
+        request,
+        "result.html",
+        {
+            "rows": rows,
+            "type": cert_type,
+            "string": string,
+            "url": url,
+            "short_name": short_name,
+            "root_path": _root_prefix(request),
+        },
+    )
+
+
+@app.post("/api/lint")
+async def api_lint(
+    file: UploadFile = File(...),
+    profile: int = Form(0),
+    version: int = Form(0),
+    type: int = Form(0),
+):
+    raw = await file.read()
+    try:
+        cert = parse_certificate(raw)
+    except Exception as exc:
+        return JSONResponse(status_code=400, content={"error": f"File could not be parsed: {exc}"})
+
+    data = json.loads(_load_profiles_text())
+    try:
+        template = data["profiles"][profile]["versions"][version]["cert_types"][type]["template"]
+    except Exception:
+        return JSONResponse(status_code=400, content={"error": "Invalid profile/version/type index"})
+
+    rows, cert_type, policy_str, url, short_name = analyze_certificate(cert, template)
+    return {
+        "short_name": short_name,
+        "policy": policy_str,
+        "profile": cert_type,
+        "url": url,
+        "rows": rows,
+    }
+
+
+@app.get("/help/", response_class=HTMLResponse)
+async def help_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "help.html",
+        {"root_path": _root_prefix(request)},
+    )

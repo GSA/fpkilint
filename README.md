@@ -1,14 +1,12 @@
-## Certificate Profile Conformance Tool (CPCT)
+## X.509 Certificate Profile Conformance Linter (`fpkilint`)
 
-CPCT is capable of analyzing a certificate’s conformance to a pre-defined certificate profile. User input consists of a certificate and a profile selection. After processing the certificate, CPCT outputs a table similar in formatting to the certificate format tables often included in Certificate Profile documents, but including additional analysis content indicating PASS or specific text describing the non-conformance.
+`fpkilint` analyzes X.509 certificates for conformance against Federal PKI (FPKI) certificate profiles—including Common Policy SSP, Federal Bridge (FBCA), PIV-I, and draft PQC (`ML-DSA` / `ML-KEM`) profiles—using `pyasn1` and `cryptography`.
 
 [Example output](docs/sample.md)
 
-The tool is capable of analyzing certificates for conformance with the FPKI profiles described in the documents available on the [Federal Public Key Infrastructure (FPKI) web page](https://www.idmanagement.gov/fpki/).
+Reference profiles are based on documents published on the [Federal Public Key Infrastructure (FPKI) web page](https://www.idmanagement.gov/fpki/).
 
 ## Quick Start
-
-CPCT can be used either directly from Python (for batch linting / CI) or via the local Django web interface.
 
 ### Prerequisites
 
@@ -18,17 +16,34 @@ cd fpkilint/cpct
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-```
-
-On Linux/macOS, ensure the bundled `der2ascii` helper is executable:
-
-```bash
 chmod +x fpkilint/der2ascii
 ```
 
-### Option 1: Lint a Certificate from Python (CLI / Batch)
+### Option 1: Run the FastAPI Web UI & REST API
 
-From the `cpct/` directory (only `asn1crypto` is required):
+```bash
+cd fpkilint/cpct
+uvicorn app:app --host 127.0.0.1 --port 8000 --reload
+```
+
+- Web UI: `http://127.0.0.1:8000/`
+- Interactive OpenAPI docs: `http://127.0.0.1:8000/docs`
+- JSON API example:
+
+```bash
+curl -F 'profile=0' -F 'version=0' -F 'type=0' -F 'file=@../testdata/certs/pqc/ml_dsa_87.cer' http://127.0.0.1:8000/api/lint
+```
+
+### Option 2: Run with Docker
+
+```bash
+docker build -t fpkilint:latest .
+docker run --rm -p 8000:8000 fpkilint:latest
+```
+
+To serve behind a reverse proxy subpath (e.g., `https://keysupport.net/fpkilint`), set `-e ROOT_PATH=/fpkilint`.
+
+### Option 3: Lint from Python (CLI / Batch)
 
 ```python
 import json
@@ -47,15 +62,6 @@ for field, row in rows.items():
         print(f"{field}: {row.analysis.strip()}")
 ```
 
-### Option 2: Run the Local Web UI
-
-```bash
-cd fpkilint/cpct
-python manage.py runserver
-```
-
-Then open `http://127.0.0.1:8000/` in your browser.
-
 ### Running Tests
 
 ```bash
@@ -68,7 +74,9 @@ python -m unittest discover -s profiles
 #### Common Policy Framework
 - [Certificate Policy for the Federal PKI Common Policy Framework (FCPF)](https://www.idmanagement.gov/docs/fpki-x509-cert-policy-common.pdf)
 - [X.509 Certificate and CRL Extensions Profile for the Shared Service Provider (SSP) Program](https://www.idmanagement.gov/docs/fpki-x509-cert-profile-common.pdf)
+- [Draft Common PQC Certificate and CRL Profiles](https://www.idmanagement.gov/docs/fpki-x509-cert-profile-common-pqc.pdf)
 
 #### Federal Bridge
 - [X.509 Certificate and CRL Extensions Profile](https://www.idmanagement.gov/docs/fpki-x509-cert-profiles-fbca.pdf)
 - [X.509 Certificate and CRL Extensions Profile for Personal Identity Verification Interoperable (PIV-I) Credentials](https://www.idmanagement.gov/docs/fpki-x509-cert-profiles-pivi.pdf)
+- [Draft FBCA PQC Certificate and CRL Profiles](https://www.idmanagement.gov/docs/fpki-x509-cert-profile-fbca-pqc.pdf)

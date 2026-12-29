@@ -1,1 +1,1 @@
-web: gunicorn cpct.wsgi --workers 2
+web: gunicorn -w 2 -k uvicorn.workers.UvicornWorker app:app
