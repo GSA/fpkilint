@@ -3,6 +3,10 @@
 cpct/fpkilint/test/
 cpct/fpkilint/cmd/
 
+# Host-native helpers are out of scope; the image uses cpct/fpkilint/der2ascii only.
+cpct/fpkilint/der2ascii.exe
+cpct/fpkilint/der2ascii.darwin
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

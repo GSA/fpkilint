@@ -8,7 +8,9 @@ Reference profiles are based on documents published on the [Federal Public Key I
 
 ## Quick Start
 
-### Option 1: Run with Docker (Recommended)
+The supported runtime is the container image built by `Dockerfile`. Host Windows and macOS binaries are not part of this fork.
+
+### Run with Docker
 
 Pre-built container images are published to GitHub Container Registry:
 
@@ -45,19 +47,9 @@ docker build -t fpkilint:latest .
 docker run --rm -p 8000:8000 fpkilint:latest
 ```
 
-### Option 2: Run Locally with Python & FastAPI
+DER display still shells out to the Linux `der2ascii` binary at `cpct/fpkilint/der2ascii`, which the image marks executable. Do not add `der2ascii.exe` or `der2ascii.darwin`.
 
-```bash
-git clone https://github.com/grandamp/fpkilint.git
-cd fpkilint/cpct
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-chmod +x fpkilint/der2ascii
-uvicorn app:app --host 127.0.0.1 --port 8000 --reload
-```
-
-### Option 3: Lint from Python (CLI / Batch)
+### Lint from Python inside the image
 
 ```python
 import json

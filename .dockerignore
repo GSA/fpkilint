@@ -4,3 +4,5 @@ __pycache__
 *.pyc
 testdata
 docs
+cpct/fpkilint/der2ascii.exe
+cpct/fpkilint/der2ascii.darwin
