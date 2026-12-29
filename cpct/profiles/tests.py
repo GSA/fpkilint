@@ -3,7 +3,7 @@ import json
 import os
 import unittest
 
-from asn1crypto import keys
+from cryptography.hazmat.primitives.asymmetric import rsa
 
 from fpkilint.cert_utils import parse_certificate
 from fpkilint.html_output import analyze_certificate
@@ -74,7 +74,8 @@ class RsaPublicKeyTests(unittest.TestCase):
     def test_rsa(self):
         cert = load_cert('parse_cert_binary.cer')
         spki = cert['tbs_certificate']['subject_public_key_info']
-        self.assertIsInstance(spki['public_key'].parsed, keys.RSAPublicKey)
+        self.assertIsInstance(spki._crypto_key, rsa.RSAPublicKey)
+        self.assertGreater(spki['public_key'].parsed.native['modulus'], 0)
 
         row = lint(cert, SIGNATURE_PROFILE)['subject_public_key_info']
         self.assertEqual(row.content.split('\n')[0],

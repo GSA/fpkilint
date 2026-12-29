@@ -8,39 +8,22 @@ from fpkilint.certificate_policies import policies_display_map
 from fpkilint.binary_utils import *
 from fpkilint.name_utils import *
 
-# these are not all used, keeping them here as a matter of convenience
-from asn1crypto.core import (
+from fpkilint.x509_backend import (
     AbstractString,
-    Any,
-    BitString,
     BMPString,
-    Boolean,
-    CharacterString,
-    Choice,
-    Concat,
-    GeneralizedTime,
     GeneralString,
-    GraphicString,
     IA5String,
     Integer,
-    Null,
     NumericString,
     ObjectIdentifier,
-    OctetBitString,
     OctetString,
-    ParsableOctetString,
     PrintableString,
-    Sequence,
-    SequenceOf,
-    Set,
-    SetOf,
     TeletexString,
     UniversalString,
-    UTCTime,
     UTF8String,
     VisibleString,
-    VideotexString,
     VOID,
+    x509,
 )
 
 lint_cert_newline = '\n'

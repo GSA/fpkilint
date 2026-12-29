@@ -3,8 +3,6 @@ import json
 import os
 import unittest
 
-from asn1crypto import x509
-
 from fpkilint.cert_utils import parse_certificate
 from fpkilint.profile_conformance import ConfigEntry, check_cert_conformance, lint_policy_mappings
 

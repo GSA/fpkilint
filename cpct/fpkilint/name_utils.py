@@ -1,41 +1,24 @@
 import warnings
-from asn1crypto import x509
 from fpkilint.display_maps import *
 import textwrap
 import urllib.parse
 
-from asn1crypto.core import (
+from fpkilint.x509_backend import (
     AbstractString,
-    Any,
-    BitString,
     BMPString,
-    Boolean,
-    CharacterString,
-    Choice,
-    Concat,
-    GeneralizedTime,
     GeneralString,
-    GraphicString,
     IA5String,
     Integer,
-    Null,
     NumericString,
     ObjectIdentifier,
-    OctetBitString,
     OctetString,
-    ParsableOctetString,
     PrintableString,
-    Sequence,
-    SequenceOf,
-    Set,
-    SetOf,
     TeletexString,
     UniversalString,
-    UTCTime,
     UTF8String,
     VisibleString,
-    VideotexString,
     VOID,
+    x509,
 )
 
 
@@ -102,16 +85,9 @@ def get_abstract_string_type(abstract_string):
     return string_type
 
 
-class type_and_value(Sequence):
-    _fields = [
-        ('oid', ObjectIdentifier, {}),
-        ('value', Any, {})
-    ]
-
-
 def get_name_type_and_value_string_type(nameTypeAndValue):
     if not isinstance(nameTypeAndValue, x509.NameTypeAndValue):
-        raise TypeError('Expected asn1crypto.x509.NameTypeAndValue')
+        raise TypeError('Expected x509.NameTypeAndValue')
 
     string_type, value = split_name_type_and_value(nameTypeAndValue)
     return string_type
@@ -119,12 +95,11 @@ def get_name_type_and_value_string_type(nameTypeAndValue):
 
 def split_name_type_and_value(nameTypeAndValue):
     if not isinstance(nameTypeAndValue, x509.NameTypeAndValue):
-        raise TypeError('Expected asn1crypto.x509.NameTypeAndValue')
+        raise TypeError('Expected x509.NameTypeAndValue')
 
-    # this code side steps any auto correcting that is happening in asn1crypto
-    # example: auto correcting EmailAddress encoded as printable string to IA5
-    name_type_and_value = type_and_value.load(nameTypeAndValue.dump())
-    value = name_type_and_value['value'].parsed
+    value = nameTypeAndValue['value']
+    if isinstance(value, x509.DirectoryString):
+        value = value.chosen
 
     if isinstance(value, AbstractString):
         return get_abstract_string_type(value), value

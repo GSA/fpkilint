@@ -1,6 +1,5 @@
 import subprocess
 import sys
-from asn1crypto import parser
 
 
 def der2ascii(binary_der):
