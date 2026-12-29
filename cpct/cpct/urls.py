@@ -14,14 +14,13 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 # from django.contrib import admin
-from django.urls import path
-from django.conf.urls import include, url
+from django.urls import re_path
 from profiles.views import *
 
 urlpatterns = [
-    url(r'^$', dashboard, name='dashboard'),
-    url(r'^file/', upload_file, name='upload'),
-    url(r'^help/', help, name='help'),
-    url(r'^privacy-policy/', privacy, name='privacy-policy'),
-    url(r'^contact-us/', contact, name='contact-us'),
+    re_path(r'^$', dashboard, name='dashboard'),
+    re_path(r'^file/', upload_file, name='upload'),
+    re_path(r'^help/', help, name='help'),
+    re_path(r'^privacy-policy/', privacy, name='privacy-policy'),
+    re_path(r'^contact-us/', contact, name='contact-us'),
 ]
