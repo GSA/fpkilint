@@ -878,7 +878,7 @@
     {
         "Section":  "policy_mappings",
         "Item":  "permitted",
-        "Value":  "1",
+        "Value":  "",
         "OID":  ""
     },
     {
