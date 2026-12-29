@@ -25,12 +25,12 @@ SECRET_KEY = ''
 
 # SECURITY WARNING: don't run with debug turned on in production!
 
-if 'win' in sys.platform:
-    DEBUG = True
-    ALLOWED_HOSTS = ['127.0.0.1']
-else:
+if os.environ.get('CPCT_PROD', '').lower() in ('1', 'true'):
     DEBUG = False
     ALLOWED_HOSTS = ['cpct.app.cloud.gov', 'cpct.cfapps.io']
+else:
+    DEBUG = True
+    ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 
 # Application definition
 
@@ -116,11 +116,9 @@ TIME_ZONE = 'UTC'
 
 USE_I18N = True
 
-USE_L10N = True
-
 USE_TZ = True
 
-if 'win' in sys.platform:
+if os.environ.get('CPCT_PROD', '').lower() not in ('1', 'true'):
     # must be false to run without https in debugger
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = False
@@ -139,6 +137,13 @@ else:
 
 STATIC_URL = '/static/'
 STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STORAGES = {
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
 WHITENOISE_ALLOW_ALL_ORIGINS = False
 
