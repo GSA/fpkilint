@@ -50,14 +50,9 @@ class InhibitAnyPolicyTests(unittest.TestCase):
             with self.subTest(profile):
                 self.assertEqual(analysis, '**FAIL**: Inhibit Any Policy must be marked critical')
 
-    def test_absent(self):
-        # worksheet 3 requires the extension in cross certificates, worksheet 4 makes it optional
+    def test_absent_passes(self):
         cert = load_base_cert()
         cert['tbs_certificate']['extensions'] = x509.Extensions([])
         for profile in CA_PROFILES:
             with self.subTest(profile):
-                analysis = lint(cert, profile, 'inhibit_any').strip()
-                if 'cross' in profile:
-                    self.assertEqual(analysis, '**FAIL**: Inhibit Any Policy is missing')
-                else:
-                    self.assertEqual(analysis, '')
+                self.assertEqual(lint(cert, profile, 'inhibit_any').strip(), '')

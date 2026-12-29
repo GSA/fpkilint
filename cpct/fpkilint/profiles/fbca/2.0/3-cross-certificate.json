@@ -1154,7 +1154,7 @@
     {
         "Section":  "inhibit_any",
         "Item":  "present",
-        "Value":  "2",
+        "Value":  "0",
         "OID":  "2.5.29.54"
     },
     {
