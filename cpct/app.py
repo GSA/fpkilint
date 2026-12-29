@@ -4,8 +4,8 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, File, Form, Request, UploadFile
-from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi import HTTPException
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.templating import Jinja2Templates
 
 from fpkilint.cert_utils import parse_certificate
@@ -23,8 +23,15 @@ app = FastAPI(
     root_path=ROOT_PATH,
 )
 
-app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+
+@app.get("/static/{file_path:path}")
+async def serve_static(file_path: str):
+    target = (STATIC_DIR / file_path).resolve()
+    if not target.is_relative_to(STATIC_DIR.resolve()) or not target.is_file():
+        raise HTTPException(status_code=404, detail="Not Found")
+    return FileResponse(target)
 
 
 def _load_profiles_text() -> str:
