@@ -159,6 +159,39 @@ var fixNewLine = {
 
 var shortName = "Data Export", pageTitle = "", currentCertB64 = "", latestVssResults = [];
 
+function formatPolicyTreeText(node, indent) {
+    if (!node) { return ""; }
+    var pad = indent || "";
+    var label = "[" + (node.depth !== undefined ? node.depth : 0) + "] " + (node.validPolicy || "");
+    if (node.critical) { label += " (critical)"; }
+    var lines = [pad + label];
+    var kids = node.children || [];
+    kids.forEach(function(child, idx) {
+        var isLast = idx === kids.length - 1;
+        var branch = pad + (isLast ? "└─ " : "├─ ");
+        var nextPad = pad + (isLast ? "   " : "│  ");
+        lines.push(branch + "[" + (child.depth !== undefined ? child.depth : "") + "] " + (child.validPolicy || "") + (child.critical ? " (critical)" : ""));
+        if (child.children && child.children.length) {
+            child.children.forEach(function(gc) {
+                lines.push(formatPolicyTreeText(gc, nextPad));
+            });
+        }
+    });
+    return lines.join("\n");
+}
+
+function renderPolicyTreeHtml(node) {
+    if (!node) { return ""; }
+    var label = "<code>" + (node.validPolicy || "") + "</code>" + (node.critical ? " <span class='badge badge-warning'>critical</span>" : "");
+    var html = "<ul class='mb-0 pl-3' style='list-style-type:disc;'><li>" + label;
+    var kids = node.children || [];
+    if (kids.length) {
+        kids.forEach(function(c) { html += renderPolicyTreeHtml(c); });
+    }
+    html += "</li></ul>";
+    return html;
+}
+
 function runVssValidate() {
     latestVssResults = [];
     if (!currentCertB64) { return; }
@@ -178,7 +211,11 @@ function runVssValidate() {
             latestVssResults.forEach(function(item) {
                 var ok = item.result === "SUCCESS";
                 var badge = ok ? "<span class='badge badge-success'>SUCCESS</span>" : "<span class='badge badge-danger'>" + item.result + "</span>";
-                html += "<tr><td>" + item.policyName + "</td><td><code>" + item.policyId + "</code></td><td>" + badge + "</td><td>" + (item.pathLen || 0) + "</td><td>" + (item.reason || "") + "</td></tr>";
+                var detailHtml = item.reason || "";
+                if (ok && item.policyTree) {
+                    detailHtml = "<div class='small'><strong>Policy Tree:</strong>" + renderPolicyTreeHtml(item.policyTree) + "</div>";
+                }
+                html += "<tr><td>" + item.policyName + "</td><td><code>" + item.policyId + "</code></td><td>" + badge + "</td><td>" + (item.pathLen || 0) + "</td><td>" + detailHtml + "</td></tr>";
             });
             html += "</tbody></table>";
             $("#vss-results-box").html(html);
@@ -239,12 +276,16 @@ var fileUpload = new Dropzone("#file-form", {
                                     { text: 'Details', bold: true }
                                 ]];
                                 latestVssResults.forEach(function(item) {
+                                    var detailText = item.reason || '';
+                                    if (item.result === 'SUCCESS' && item.policyTree) {
+                                        detailText = formatPolicyTreeText(item.policyTree, '');
+                                    }
                                     vssBody.push([
                                         item.policyName || '',
                                         item.policyId || '',
                                         item.result || '',
                                         String(item.pathLen || 0),
-                                        item.reason || ''
+                                        detailText
                                     ]);
                                 });
                                 doc.content.push({ text: 'KeySupport VSS Policy Validation', bold: true, fontSize: 12, margin: [0, 12, 0, 6] });

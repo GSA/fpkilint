@@ -195,6 +195,7 @@ def _validate_one_vss_policy(cert_b64: str, pol: dict) -> dict:
             "result": vr.get("result", "UNKNOWN"),
             "pathLen": len(vr.get("x509CertificatePath", [])),
             "reason": vr.get("invalidityReasonText", "") or "",
+            "policyTree": vr.get("policyTree"),
         }
     except Exception as exc:
         return {
