@@ -1,0 +1,39 @@
+name: Sync upstream certificate profiles
+
+on:
+  schedule:
+    # Monday 08:00 America/New_York (EST). EDT shifts this to 09:00.
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-upstream-profiles
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: dev
+
+      - name: Update shared FPKI profiles from GSA/fpkilint
+        run: python3 .github/scripts/sync_upstream_profiles.py
+
+      - name: Open a pull request when profiles changed
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: sync/upstream-profiles
+          base: dev
+          commit-message: "sync: update FPKI certificate profiles from GSA/fpkilint"
+          title: "Sync certificate profiles from GSA/fpkilint"
+          body: |
+            Updates `cpct/fpkilint/profiles/{common-ssp,fbca,pivi}` and the shared entries in `cpct/profiles/profiles.json` from https://github.com/GSA/fpkilint `dev`.
+
+            Fork-only draft PQC profiles (`common-pqc`, `fbca-pqc`) are left in place.
+          delete-branch: true
