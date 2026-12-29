@@ -8,7 +8,44 @@ Reference profiles are based on documents published on the [Federal Public Key I
 
 ## Quick Start
 
-### Prerequisites
+### Option 1: Run with Docker (Recommended)
+
+Pre-built container images are published to GitHub Container Registry:
+
+```bash
+docker pull ghcr.io/grandamp/fpkilint:latest
+```
+
+Start the FastAPI Web UI and REST API server:
+
+```bash
+docker run --rm -d -p 8000:8000 --name fpkilint ghcr.io/grandamp/fpkilint:latest
+```
+
+- Web UI: `http://127.0.0.1:8000/`
+- Swagger / OpenAPI docs: `http://127.0.0.1:8000/docs`
+- Lint a certificate via the REST API:
+
+```bash
+curl -F 'profile=0' -F 'version=0' -F 'type=0' -F 'file=@testdata/certs/pqc/ml_dsa_87.cer' http://127.0.0.1:8000/api/lint
+```
+
+To host behind a reverse proxy subpath (for example, `https://keysupport.net/fpkilint`), set `ROOT_PATH`:
+
+```bash
+docker run --rm -d -p 8000:8000 -e ROOT_PATH=/fpkilint --name fpkilint ghcr.io/grandamp/fpkilint:latest
+```
+
+To build the image locally from source:
+
+```bash
+git clone https://github.com/grandamp/fpkilint.git
+cd fpkilint
+docker build -t fpkilint:latest .
+docker run --rm -p 8000:8000 fpkilint:latest
+```
+
+### Option 2: Run Locally with Python & FastAPI
 
 ```bash
 git clone https://github.com/grandamp/fpkilint.git
@@ -17,31 +54,8 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 chmod +x fpkilint/der2ascii
-```
-
-### Option 1: Run the FastAPI Web UI & REST API
-
-```bash
-cd fpkilint/cpct
 uvicorn app:app --host 127.0.0.1 --port 8000 --reload
 ```
-
-- Web UI: `http://127.0.0.1:8000/`
-- Interactive OpenAPI docs: `http://127.0.0.1:8000/docs`
-- JSON API example:
-
-```bash
-curl -F 'profile=0' -F 'version=0' -F 'type=0' -F 'file=@../testdata/certs/pqc/ml_dsa_87.cer' http://127.0.0.1:8000/api/lint
-```
-
-### Option 2: Run with Docker
-
-```bash
-docker build -t fpkilint:latest .
-docker run --rm -p 8000:8000 fpkilint:latest
-```
-
-To serve behind a reverse proxy subpath (e.g., `https://keysupport.net/fpkilint`), set `-e ROOT_PATH=/fpkilint`.
 
 ### Option 3: Lint from Python (CLI / Batch)
 
