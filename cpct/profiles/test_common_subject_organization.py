@@ -30,6 +30,8 @@ OPEN_PROFILES = [
     'ssp-03-cross-certificate.json',
     'ssp-04-intermediate-ca.json',
     'ssp-05-piv-content-signing.json',
+    'ssp-13-delegated-ocsp.json',
+    'ssp-15-pivi-content-signing.json',
 ]
 
 
