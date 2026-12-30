@@ -79,6 +79,7 @@
                 </div>
 
                 <div class="header4"></div>
+                <div id="suggest-banner" class="alert alert-info" style="display:none;margin:10px auto 0;max-width:1200px;padding:8px 14px;font-size:0.9rem;"></div>
             </div>
 
             <div id="content-row" class="row" style="display:none;padding-top:100px;min-height:520px;background-color:#eee;">
@@ -310,6 +311,39 @@ function runVssValidate() {
 }
 var fileUpload = new Dropzone("#file-form", {
     url: rootPath + "/file/",
+    accept: function(file, done) {
+        if ($("#id_type").val()) {
+            done();
+            return;
+        }
+        var fd = new FormData();
+        fd.append("file", file);
+        fetch(rootPath + "/suggest/", {
+            method: "POST",
+            body: fd,
+            credentials: "same-origin"
+        })
+        .then(function(resp) {
+            if (!resp.ok) {
+                throw new Error("suggest failed");
+            }
+            return resp.json();
+        })
+        .then(function(sug) {
+            $("#id_profile").val(String(sug.profile));
+            updateVersion();
+            $("#id_version").val(String(sug.version));
+            updateType();
+            $("#id_type").val(String(sug.type));
+            $("#suggest-banner")
+                .text("Suggested profile: " + sug.profile_name + " (" + sug.version_name + ") \u2192 " + sug.cert_type + " (" + sug.reason + "). You can change this selection above.")
+                .show();
+            done();
+        })
+        .catch(function() {
+            done();
+        });
+    },
     success: function(file, response) {
         if ($("#id_type").val()) {
             renderLintResult(response);
@@ -388,10 +422,12 @@ $(document).ready(function($) {
         $("#id_profile").append($("<option></option>").val(i).text(profiles[i]["name"]));
     }
     $("#id_version").change(function() {
+        $("#suggest-banner").hide();
         updateType();
         resetFiles();
     });
     $("#id_profile").change(function() {
+        $("#suggest-banner").hide();
         if ($("#id_profile").val()) {
             updateVersion();
             resetFiles();
@@ -401,6 +437,7 @@ $(document).ready(function($) {
         }
     });
     $("#id_type").change(function() {
+        $("#suggest-banner").hide();
         resetFiles();
     });
     if (autoProfile !== null && autoVersion !== null && autoType !== null) {

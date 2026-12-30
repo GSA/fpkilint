@@ -15,6 +15,7 @@ from fastapi.templating import Jinja2Templates
 
 from fpkilint.cert_utils import get_extension_and_criticality, parse_certificate
 from fpkilint.html_output import analyze_certificate
+from profile_suggest import suggest_profile
 
 BASE_DIR = Path(__file__).resolve().parent
 PROFILES_JSON = BASE_DIR / "profiles" / "profiles.json"
@@ -118,49 +119,7 @@ def _fetch_cert_by_x5t(target_x5t: str) -> Optional[bytes]:
 
 
 def _guess_profile_indices(cert, profiles_data: dict) -> Tuple[int, int, int]:
-    tbs = cert["tbs_certificate"]
-    sig_oid = cert["signature_algorithm"]["algorithm"].dotted
-    spki_oid = tbs["subject_public_key_info"]["algorithm"]["algorithm"].dotted
-    is_pqc = sig_oid in _PQC_OIDS or spki_oid in _PQC_OIDS
-
-    profile_idx = 0  # Common Policy SSP Program
-    versions = profiles_data["profiles"][profile_idx]["versions"]
-    version_idx = 0 if is_pqc else min(1, len(versions) - 1)
-
-    bc_ext, _ = get_extension_and_criticality(tbs, "2.5.29.19")
-    is_ca = bool(bc_ext is not None and bc_ext["extn_value"].parsed["ca"].native)
-
-    if is_ca:
-        is_self_issued = tbs["issuer"].dump() == tbs["subject"].dump()
-        if is_self_issued:
-            aki_ext, _ = get_extension_and_criticality(tbs, "2.5.29.35")
-            ski_ext, _ = get_extension_and_criticality(tbs, "2.5.29.14")
-            aki_kid = aki_ext["extn_value"].parsed["key_identifier"].contents if (aki_ext is not None and aki_ext["extn_value"].parsed["key_identifier"]) else None
-            ski_kid = ski_ext["extn_value"].parsed.contents if ski_ext is not None else None
-            if aki_kid is None or (ski_kid is not None and aki_kid == ski_kid):
-                type_idx = 0  # Self-Signed (Root)
-            else:
-                type_idx = 1  # Self-Issued CA
-        else:
-            pm_ext, _ = get_extension_and_criticality(tbs, "2.5.29.33")
-            nc_ext, _ = get_extension_and_criticality(tbs, "2.5.29.30")
-            subj_str = str(tbs["subject"].native).lower()
-            if pm_ext is not None or nc_ext is not None or "bridge" in subj_str:
-                type_idx = 2  # Cross Certificate
-            else:
-                type_idx = 3  # Intermediate CA
-    else:
-        eku_ext, _ = get_extension_and_criticality(tbs, "2.5.29.37")
-        eku_oids = set(eku_ext["extn_value"].parsed.native) if eku_ext is not None else set()
-        if "2.16.840.1.101.3.6.8" in eku_oids:
-            type_idx = 6  # PIV Card Authentication
-        elif "1.3.6.1.4.1.311.20.2.2" in eku_oids:
-            type_idx = 5  # PIV Authentication
-        elif spki_oid in {"2.16.840.1.101.3.4.4.1", "2.16.840.1.101.3.4.4.2", "2.16.840.1.101.3.4.4.3"}:
-            type_idx = 8  # Key Management
-        else:
-            type_idx = 7  # Signature
-
+    profile_idx, version_idx, type_idx, _ = suggest_profile(cert, profiles_data)
     return profile_idx, version_idx, type_idx
 
 
@@ -370,6 +329,30 @@ async def api_vss_validate(
         results = list(pool.map(lambda p: _validate_one_vss_policy(b64, p), policies))
 
     return {"vssBaseUrl": VSS_BASE_URL, "results": results}
+
+
+@app.post("/suggest/")
+async def suggest_endpoint(file: UploadFile = File(...)):
+    raw = await file.read()
+    try:
+        cert = parse_certificate(raw)
+    except Exception:
+        return JSONResponse(status_code=400, content={"error": "File could not be parsed"})
+
+    profiles_data = json.loads(_load_profiles_text())
+    p_idx, v_idx, t_idx, reason = suggest_profile(cert, profiles_data)
+    prof = profiles_data["profiles"][p_idx]
+    ver = prof["versions"][v_idx]
+    ct = ver["cert_types"][t_idx]
+    return {
+        "profile": p_idx,
+        "version": v_idx,
+        "type": t_idx,
+        "profile_name": prof["name"],
+        "version_name": ver["version"],
+        "cert_type": ct["cert_type"],
+        "reason": reason,
+    }
 
 
 @app.get("/help/", response_class=HTMLResponse)
