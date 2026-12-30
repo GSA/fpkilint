@@ -110,6 +110,7 @@
             <div id="content-row" class="row" style="display:none;padding-top:100px;min-height:520px;background-color:#eee;">
                 <div class="col-md-12">
                     <div id="main-padding" style="">
+                        <div id="suggest-banner" class="alert alert-info" style="display:none;margin:0 auto 12px;max-width:1200px;padding:8px 14px;font-size:0.9rem;"></div>
                         <div id=result style="max-width:1200px;margin-left:auto;margin-right:auto;background-color:white;margin-bottom:20px;">
                             <div style="padding:20px;overflow-x:scroll">
 
@@ -191,8 +192,47 @@ var fixNewLine = {
     };
 
 var shortName = "Data Export", pageTitle="";
+var selectionFromSuggest = false;
 var fileUpload = new Dropzone("#file-form", {
     url: "/file/",
+    accept: function(file, done) {
+        if ($("#id_type").val() && !selectionFromSuggest) {
+            done();
+            return;
+        }
+        var fd = new FormData();
+        fd.append("file", file);
+        var csrf = $("input[name='csrfmiddlewaretoken']").val();
+        if (csrf) {
+            fd.append("csrfmiddlewaretoken", csrf);
+        }
+        fetch("/suggest/", {
+            method: "POST",
+            body: fd,
+            credentials: "same-origin"
+        })
+        .then(function(resp) {
+            if (!resp.ok) {
+                throw new Error("suggest failed");
+            }
+            return resp.json();
+        })
+        .then(function(sug) {
+            selectionFromSuggest = true;
+            $("#id_profile").val(String(sug.profile));
+            updateVersion();
+            $("#id_version").val(String(sug.version));
+            updateType();
+            $("#id_type").val(String(sug.type));
+            $("#suggest-banner")
+                .text("Suggested profile: " + sug.profile_name + " (" + sug.version_name + ") \u2192 " + sug.cert_type + " (" + sug.reason + "). You can change this selection above.")
+                .show();
+            done();
+        })
+        .catch(function() {
+            done();
+        });
+    },
     success : function(file, response){
         if($("#id_type").val()){
             $("#menu").css("display","");
@@ -329,10 +369,14 @@ $(document).ready(function($) {
 
     //updateVersion();
     $("#id_version").change(function(){
+        selectionFromSuggest = false;
+        $("#suggest-banner").hide();
         updateType();
         resetFiles();
     });
     $("#id_profile").change(function(){
+        selectionFromSuggest = false;
+        $("#suggest-banner").hide();
         if($("#id_profile").val()){
             updateVersion();
             resetFiles();
@@ -342,6 +386,8 @@ $(document).ready(function($) {
         }
     });
     $("#id_type").change(function(){
+        selectionFromSuggest = false;
+        $("#suggest-banner").hide();
         resetFiles();
     })
 });

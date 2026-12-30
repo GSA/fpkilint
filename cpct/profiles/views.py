@@ -3,6 +3,7 @@ from fpkilint.html_output import *
 from django.http import HttpResponse, JsonResponse, HttpResponseRedirect
 from .forms import UploadFileForm
 from fpkilint import PROFILE_CATALOG_PATH
+from .profile_suggest import suggest_profile
 import json
 
 
@@ -53,6 +54,37 @@ def upload_file(request):
             return HttpResponse("<div class='callout callout-danger' style=border-radius:5px;>You must select a profile.</div>")
     else:
         return HttpResponse("<div class='callout callout-danger' style=border-radius:5px;>Invalid Request (not POST)</div>")
+
+
+def suggest(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'Method not allowed'}, status=405)
+
+    uploaded = request.FILES.get('file')
+    if uploaded is None:
+        return JsonResponse({'error': 'No certificate file provided'}, status=400)
+
+    try:
+        cert = parse_certificate(uploaded.read())
+    except Exception:
+        return JsonResponse({'error': 'File could not be parsed'}, status=400)
+
+    with open(PROFILE_CATALOG_PATH) as f:
+        profiles_data = json.loads(f.read())
+
+    profile_idx, version_idx, type_idx, reason = suggest_profile(cert, profiles_data)
+    prof = profiles_data['profiles'][profile_idx]
+    ver = prof['versions'][version_idx]
+    ct = ver['cert_types'][type_idx]
+    return JsonResponse({
+        'profile': profile_idx,
+        'version': version_idx,
+        'type': type_idx,
+        'profile_name': prof['name'],
+        'version_name': ver['version'],
+        'cert_type': ct['cert_type'],
+        'reason': reason,
+    })
 
 
 def help(request):
