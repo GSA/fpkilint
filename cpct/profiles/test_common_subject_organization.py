@@ -29,7 +29,6 @@ OPEN_PROFILES = [
     'ssp-02-self-issued-ca.json',
     'ssp-03-cross-certificate.json',
     'ssp-04-intermediate-ca.json',
-    'ssp-05-piv-content-signing.json',
     'ssp-13-delegated-ocsp.json',
 ]
 
@@ -57,6 +56,7 @@ class CommonSubjectOrganizationTests(unittest.TestCase):
                 self.assertIn('= CA\' is not permitted', self.check(profile, 'Example Company', 'CA'))
 
     def test_subscriber_profiles_still_require_us_government(self):
-        for profile in ('ssp-06-piv-auth.json', 'ssp-15-pivi-content-signing.json'):
+        for profile in ('ssp-05-piv-content-signing.json', 'ssp-06-piv-auth.json',
+                        'ssp-15-pivi-content-signing.json'):
             with self.subTest(profile):
                 self.assertIn('Example Company\' is not permitted', self.check(profile, 'Example Company'))
