@@ -25,6 +25,8 @@ def lint(cert, profile, section):
 
 
 CA_PROFILES = [
+    'common-ssp/2.4/ssp-03-cross-certificate.json',
+    'common-ssp/2.4/ssp-04-intermediate-ca.json',
     'common-ssp/2.2/ssp-03-cross-certificate.json',
     'common-ssp/2.2/ssp-04-intermediate-ca.json',
     'fbca/2.0/3-cross-certificate.json',

@@ -54,13 +54,14 @@ class TestPolicyOidTests(unittest.TestCase):
         self.assertEqual(len(production_to_test), len(test_to_production))
 
         checked = 0
-        for name in sorted(os.listdir(os.path.join(PROFILES_DIR, 'common-ssp', '2.2'))):
-            profile = 'common-ssp/2.2/' + name
-            for oid in required_policies(profile):
-                with self.subTest(profile=profile, oid=oid):
-                    self.assertEqual(lint_policies(profile, [oid]), '')
-                    self.assertEqual(lint_policies(profile, [production_to_test[oid]]), '')
-                    checked += 1
+        for version in ('2.2', '2.4'):
+            for name in sorted(os.listdir(os.path.join(PROFILES_DIR, 'common-ssp', version))):
+                profile = 'common-ssp/{}/{}'.format(version, name)
+                for oid in required_policies(profile):
+                    with self.subTest(profile=profile, oid=oid):
+                        self.assertEqual(lint_policies(profile, [oid]), '')
+                        self.assertEqual(lint_policies(profile, [production_to_test[oid]]), '')
+                        checked += 1
         self.assertGreater(checked, 0)
 
     def test_wrong_test_oid_fails(self):

@@ -33,7 +33,7 @@ class PolicyMappingsTests(unittest.TestCase):
         self.assertIn('policy_mappings', extension_names)
 
     def test_intermediate_ca_profiles(self):
-        for version in ('2.0', '2.1', '2.2'):
+        for version in ('2.0', '2.1', '2.2', '2.4'):
             with self.subTest(version):
                 analysis = lint(self.cert, 'common-ssp/{}/ssp-04-intermediate-ca.json'.format(version),
                                 'policy_mappings')
