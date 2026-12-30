@@ -23,11 +23,17 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = ''
 
+# Set by the Dockerfile, where CPCT is served over plain HTTP to the user's own computer
+LOCAL = os.environ.get('CPCT_LOCAL') == '1'
+
 # SECURITY WARNING: don't run with debug turned on in production!
 
 if 'win' in sys.platform:
     DEBUG = True
     ALLOWED_HOSTS = ['127.0.0.1']
+elif LOCAL:
+    DEBUG = False
+    ALLOWED_HOSTS = ['127.0.0.1', 'localhost']
 else:
     DEBUG = False
     ALLOWED_HOSTS = ['cpct.app.cloud.gov', 'cpct.cfapps.io']
@@ -121,6 +127,9 @@ USE_TZ = True
 if 'win' in sys.platform:
     # must be false to run without https in debugger
     SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = False
+    CSRF_COOKIE_HTTPONLY = True
+elif LOCAL:
     CSRF_COOKIE_SECURE = False
     CSRF_COOKIE_HTTPONLY = True
 else:
