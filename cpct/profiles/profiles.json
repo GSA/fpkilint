@@ -360,6 +360,10 @@
               {
                 "cert_type": "Delegated OCSP",
                 "template": "fbca/2.0/pivi-09-delegated-ocsp.json"
+              },
+              {
+                "cert_type": "Intermediate CA",
+                "template": "fbca/2.0/4-intermediate-ca.json"
               }
               ]
           },
