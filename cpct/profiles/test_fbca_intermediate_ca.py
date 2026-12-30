@@ -69,7 +69,7 @@ class FbcaIntermediateCaTests(unittest.TestCase):
     """FBCA 2.0 worksheet 4"""
 
     def test_in_profile_list(self):
-        with open(os.path.join(CPCT_DIR, 'profiles', 'profiles.json')) as f:
+        with open(os.path.join(CPCT_DIR, 'fpkilint', 'profile_catalog.json')) as f:
             templates = [cert_type['template'] for profile in json.load(f)['profiles']
                          for version in profile['versions'] for cert_type in version['cert_types']]
         self.assertEqual(templates.count(PROFILE), 1)

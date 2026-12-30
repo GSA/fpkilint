@@ -1,12 +1,16 @@
-from fpkilint.cert_utils import *
+from .cert_utils import *
 # import json
 # import datetime
 from datetime import datetime, timedelta, timezone
+from .assessment_clock import assessment_now
+import logging
 # import pytz
 from collections import OrderedDict
-from fpkilint.certificate_policies import policies_display_map, test_policy_to_production_map
-from fpkilint.binary_utils import *
-from fpkilint.name_utils import *
+from .certificate_policies import policies_display_map, test_policy_to_production_map
+from .binary_utils import *
+from .name_utils import *
+
+logger = logging.getLogger(__name__)
 
 # these are not all used, keeping them here as a matter of convenience
 from asn1crypto.core import (
@@ -98,7 +102,7 @@ class OutputRow:
 
 
 def der2asn(binary_der):
-    ascii_string = der2ascii(binary_der)
+    ascii_string = render_der_as_text(binary_der)
     ascii_string = ascii_string.replace('\n', lint_cert_newline)
     ascii_string = ascii_string.replace('  ', lint_cert_indent)
     return ascii_string
@@ -657,7 +661,7 @@ teletex_bad_character_set = {35, 36, 92, 94, 96, 123, 125, 126, 169, 170, 172, 1
 def find_illegal_characters(asn_string, string_type=None):
 
     if not asn_string or not isinstance(asn_string, AbstractString):
-        print('not a string?')
+        logger.debug('String lint received a non-string value')
         return None
 
     illegal_characters = []
@@ -716,7 +720,7 @@ def lint_asn_string(asn_string, string_description, r, string_type=None):
 
         error_string += ') found in {}'.format(string_description)
         r.add_error(error_string)
-        print(error_string)
+        logger.debug("String lint finding: %s", error_string)
 
 
 def lint_dn_strings(name, r):
@@ -1104,7 +1108,7 @@ def lint_crldp(config_options, cert):
                 if dpname.name != 'full_name':
                     # todo find a sample cert with nameRelativeToCRLIssuer, should be able to pass to pretty dn function
                     r.add_content("{}{}".format(lint_cert_indent, der2asn(dpname.chosen.contents)))
-                    print('Found a nameRelativeToCRLIssuer <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<')
+                    logger.debug('CRL distribution point uses nameRelativeToCRLIssuer')
 
                 else:
                     for general_name in dpname.chosen:
@@ -1763,7 +1767,7 @@ def lint_validity(config_options, cert):
 
     # todo Common - add config options to handle this: except self-signed certificates, that expire after 12/31/2030 shall be signed with keys of at least 3072 bits for RSA or at least 256 bits for ECDSA.
 
-    now = datetime.now(na.native.tzinfo)
+    now = assessment_now(na.native.tzinfo)
 
     if na.native < now:
         r.add_content('Certificate is expired')
@@ -1962,19 +1966,19 @@ def lint_other_extensions(config_options, cert):
 
             if e.contents is not None:
                 if e['extn_id'].dotted == '1.3.6.1.4.1.11129.2.4.2':
-                    print('sct')
+                    logger.debug('Certificate has an SCT extension')
 
                 der_string = None
                 try:
                     der_string = der2asn(e['extn_value'].contents)
                 except ValueError as value_exception:
-                    print(value_exception)
+                    logger.debug("Extension parse error: %s", value_exception)
                     r.add_content("Failed to parse extension value")
                     r.add_error(str(value_exception), "")
                     try:
                         der_string = der2asn(e.contents)
                     except ValueError as value_exception:
-                        print(value_exception)
+                        logger.debug("Extension parse error: %s", value_exception)
                         r.add_error(str(value_exception), "")
 
                 if der_string:
@@ -2065,7 +2069,7 @@ def check_cert_conformance(input_cert, json_profile):
             try:
                 r = conformance_check_functions[config_section](cert_profile[config_section], input_cert)
             except ValueError as e:
-                print(e)
+                logger.debug("Profile section parse error: %s", e)
                 r = OutputRow(config_section, "Failed to parse content", str(e))
             r.config_section = config_section
             if len(r.content) > 0 or len(r.analysis) > 0:
@@ -2076,7 +2080,7 @@ def check_cert_conformance(input_cert, json_profile):
         elif config_section == 'profile':
             profile_info_section = cert_profile[config_section]
         else:
-            print("ERROR - Unrecognized config section:  {}".format(config_section))
+            logger.warning("Unrecognized CPCT profile section: %s", config_section)
 
     if other_extensions_section:
         other_extensions_rows = lint_other_extensions(other_extensions_section, input_cert)
@@ -2087,5 +2091,3 @@ def check_cert_conformance(input_cert, json_profile):
             output_rows.move_to_end(key)
 
     return output_rows, other_extensions_rows, profile_info_section
-
-

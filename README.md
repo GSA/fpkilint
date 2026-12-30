@@ -12,6 +12,14 @@ To better serve the FPKI community, the CPCT was transitioned from an online app
 
 [Step-by-step Instructions on How Run the CPCT Tool](https://playbooks.idmanagement.gov/fpki/tools/cpct/#accessing-the-cpct-application)
 
+#### Using fpkilint from Python
+
+The checks can be installed without the web application:
+
+```shell
+pip install "git+https://github.com/GSA/fpkilint.git"
+```
+
 #### Common Policy Framework
 [Certificate Policy for the Federal PKI Common Policy Framework (FCPF)](https://www.idmanagement.gov/docs/fpki-x509-cert-policy-common.pdf)
 

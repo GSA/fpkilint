@@ -1,6 +1,7 @@
 
-from fpkilint.profile_conformance import *
-from fpkilint.text2html import text_to_html
+from .profile_conformance import *
+from .text2html import text_to_html
+from . import PROFILES_DIR
 import json
 
 # _header = "<thead><tr><th>Field</th><th>Content</th><th>Analysis</th></tr></thead>"
@@ -13,7 +14,7 @@ def analyze_certificate(cert, profile_file):
     _add_profile_url = True
     _add_profile_string = True
 
-    with open('fpkilint/profiles/' + profile_file) as json_data:
+    with open(PROFILES_DIR / profile_file) as json_data:
         json_profile = json.load(json_data)
 
     output_rows, other_extensions_rows, profile_info = check_cert_conformance(cert, json_profile)

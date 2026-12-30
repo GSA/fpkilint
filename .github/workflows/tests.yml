@@ -1,0 +1,31 @@
+name: Tests
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r cpct/requirements.txt build
+      - name: Unit tests
+        working-directory: cpct
+        run: |
+          python manage.py check
+          python -m unittest discover -s profiles -t . -p 'test*.py'
+      - name: Package works when installed somewhere else
+        run: |
+          python -m build --wheel
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
+          cd "$RUNNER_TEMP"
+          venv/bin/python "$GITHUB_WORKSPACE/testdata/check_installed_package.py"

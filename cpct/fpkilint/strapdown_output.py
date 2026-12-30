@@ -1,5 +1,5 @@
-from fpkilint.profile_conformance import *
-from fpkilint.text2html import text_to_html
+from .profile_conformance import *
+from .text2html import text_to_html
 import json
 
 _header = "\n| **Field** | **Content** | **Analysis** |\n"
@@ -125,4 +125,3 @@ def process_certificate_list(list_of_certs, output_file_name, doc_title):
                     process_add_certificate(cert, profile, output_file)
 
         output_file.write(_strap_end)
-
