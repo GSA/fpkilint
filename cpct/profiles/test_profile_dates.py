@@ -6,6 +6,7 @@ from fpkilint import PROFILE_CATALOG_PATH, PROFILES_DIR
 
 # From the cover of each document on idmanagement.gov
 PUBLISHED = {
+    ('Common Policy SSP Program', '2.4'): '8/4/2025',
     ('Common Policy SSP Program', '2.2'): '9/30/2022',
     ('Common Policy SSP Program', '2.1'): '2/1/2021',
     ('Common Policy SSP Program', '2.0'): '9/1/2020',

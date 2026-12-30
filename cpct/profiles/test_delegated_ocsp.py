@@ -26,6 +26,7 @@ def lint(cert, profile, section):
 
 
 PROFILES = [
+    'common-ssp/2.4/ssp-13-delegated-ocsp.json',
     'common-ssp/2.2/ssp-13-delegated-ocsp.json',
     'fbca/2.0/pivi-09-delegated-ocsp.json',
 ]

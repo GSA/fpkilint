@@ -7,6 +7,80 @@
         "name": "Common Policy SSP Program",
         "versions": [
           {
+            "version": "2.4",
+            "date": "8/4/2025",
+            "cert_types": [
+              {
+                  "cert_type": "Self-Signed (Root)",
+                  "template": "common-ssp/2.4/ssp-01-self-signed.json"
+              },
+              {
+                  "cert_type": "Self-Issued CA",
+                  "template": "common-ssp/2.4/ssp-02-self-issued-ca.json"
+              },
+              {
+                  "cert_type": "Cross Certificate",
+                  "template": "common-ssp/2.4/ssp-03-cross-certificate.json"
+              },
+              {
+                  "cert_type": "Intermediate CA",
+                  "template": "common-ssp/2.4/ssp-04-intermediate-ca.json"
+              },
+              {
+                  "cert_type": "PIV Content Signing",
+                  "template": "common-ssp/2.4/ssp-05-piv-content-signing.json"
+              },
+              {
+                  "cert_type": "PIV Authentication",
+                  "template": "common-ssp/2.4/ssp-06-piv-auth.json"
+              },
+              {
+                  "cert_type": "PIV Card Authentication",
+                  "template": "common-ssp/2.4/ssp-07-piv-card-auth.json"
+              },
+              {
+                  "cert_type": "Signature",
+                  "template": "common-ssp/2.4/ssp-08-ee-signature.json"
+              },
+              {
+                  "cert_type": "Key Management",
+                  "template": "common-ssp/2.4/ssp-09-key-management.json"
+              },
+              {
+                  "cert_type": "Derived PIV Auth",
+                  "template": "common-ssp/2.4/ssp-10-derived-piv-auth.json"
+              },
+              {
+                  "cert_type": "Authentication",
+                  "template": "common-ssp/2.4/ssp-11-auth.json"
+              },
+              {
+                  "cert_type": "Device",
+                  "template": "common-ssp/2.4/ssp-12-device.json"
+              },
+              {
+                  "cert_type": "Delegated OCSP Responder",
+                  "template": "common-ssp/2.4/ssp-13-delegated-ocsp.json"
+              },
+              {
+                  "cert_type": "Common PIV-I Content Signing",
+                  "template": "common-ssp/2.4/ssp-15-pivi-content-signing.json"
+              },
+              {
+                  "cert_type": "Common PIV-I Authentication",
+                  "template": "common-ssp/2.4/ssp-16-pivi-authentication.json"
+              },
+              {
+                  "cert_type": "Common PIV-I Card Auth",
+                  "template": "common-ssp/2.4/ssp-17-pivi-card-auth.json"
+              },
+              {
+                  "cert_type": "Delegated Digital Signature",
+                  "template": "common-ssp/2.4/ssp-18-delegated-signature.json"
+              }
+              ]
+          },
+          {
             "version": "2.2",
             "date": "9/30/2022",
             "cert_types": [
