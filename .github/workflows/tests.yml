@@ -29,3 +29,17 @@ jobs:
           "$RUNNER_TEMP/venv/bin/pip" install dist/*.whl
           cd "$RUNNER_TEMP"
           venv/bin/python "$GITHUB_WORKSPACE/testdata/check_installed_package.py"
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./start.sh
+      - name: Check a certificate in the running application
+        run: |
+          curl --fail --silent --output /dev/null --cookie-jar cookies http://127.0.0.1:8000/
+          curl --fail --silent --cookie cookies \
+            --header "X-CSRFToken: $(awk '/csrftoken/ {print $NF}' cookies)" \
+            --form file=@testdata/certs/parse_cert_binary.cer \
+            --form profile=0 --form version=0 --form type=0 \
+            http://127.0.0.1:8000/file/ | grep 'Certificate is expired'

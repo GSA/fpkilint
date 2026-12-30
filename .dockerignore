@@ -1,0 +1,4 @@
+*
+!cpct
+**/__pycache__
+**/db.sqlite3

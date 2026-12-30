@@ -8,9 +8,16 @@ The tool is capable of analyzing certificates for conformance with the FPKI prof
 
 #### Running the CPCT Application
 
-To better serve the FPKI community, the CPCT was transitioned from an online application to an application that is hosted and run from the user’s workstation. Users can now access the CPCT application directly from their local hard drive using Docker Desktop. A link to more information on how to access the CPCT application is provided below.
+CPCT runs on your own computer with [Docker Desktop](https://www.docker.com).
 
-[Step-by-step Instructions on How Run the CPCT Tool](https://playbooks.idmanagement.gov/fpki/tools/cpct/#accessing-the-cpct-application)
+1. Install and start Docker Desktop.
+2. Download **Source code (zip)** from the [latest release](https://github.com/GSA/fpkilint/releases/latest) and extract it.
+3. Run `start.bat` on Windows, or `./start.sh` on Mac or Linux.
+4. Open http://127.0.0.1:8000 in your browser.
+
+To update, download the latest version and run the same script again. To stop CPCT, run `docker compose down` in the same folder.
+
+If port 8000 is already in use, an older CPCT container may still be running. Stop it in Docker Desktop first.
 
 #### Using fpkilint from Python
 
