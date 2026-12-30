@@ -26,6 +26,11 @@ NOT_PERMITTED = [
     '1.2.840.113549.1.1.4',  # MD5 with RSA
     '1.2.840.113549.1.1.14',  # SHA-224 with RSA
 ]
+SHA1 = [
+    '1.2.840.113549.1.1.5',  # SHA-1 with RSA
+    '1.2.840.10040.4.3',  # DSA with SHA-1
+    '1.2.840.10045.4.1',  # ECDSA with SHA-1
+]
 
 
 def load_base_cert():
@@ -36,19 +41,19 @@ def load_base_cert():
 class FbcaSignatureAlgorithmTests(unittest.TestCase):
     """https://github.com/GSA/fpkilint/issues/92"""
 
-    def check(self, oid):
-        """Signature algorithm analysis for each FBCA 2.0 profile"""
+    def check(self, oid, version='2.0'):
+        """Signature algorithm analysis for each FBCA profile of a version"""
         cert = load_base_cert()
         cert['signature_algorithm'] = algos.SignedDigestAlgorithm({'algorithm': oid})
         cert['tbs_certificate']['signature'] = algos.SignedDigestAlgorithm({'algorithm': oid})
         # only the signature algorithm matters here
         cert['tbs_certificate']['extensions'] = []
-        profiles = glob.glob(os.path.join(CPCT_DIR, 'fpkilint', 'profiles', 'fbca', '2.0', '*.json'))
+        profiles = glob.glob(os.path.join(CPCT_DIR, 'fpkilint', 'profiles', 'fbca', version, '*.json'))
         self.assertTrue(profiles)
         for profile in profiles:
             with open(profile) as f:
                 rows, _, _ = check_cert_conformance(cert, json.load(f))
-            yield os.path.basename(profile), rows['signature_algorithm'].analysis.strip()
+            yield version + '/' + os.path.basename(profile), rows['signature_algorithm'].analysis.strip()
 
     def test_permitted(self):
         for oid in PERMITTED:
@@ -61,3 +66,10 @@ class FbcaSignatureAlgorithmTests(unittest.TestCase):
             for profile, analysis in self.check(oid):
                 with self.subTest(oid, profile=profile):
                     self.assertEqual(analysis, '**FAIL**: Signature algorithm not permitted')
+
+    def test_sha1_not_permitted(self):
+        for version in ('1.8', '1.9', '2.0'):
+            for oid in SHA1:
+                for profile, analysis in self.check(oid, version):
+                    with self.subTest(oid, profile=profile):
+                        self.assertEqual(analysis, '**FAIL**: Signature algorithm not permitted')
