@@ -208,6 +208,16 @@ class ProfileSuggestTests(unittest.TestCase):
             p, v, t, _ = suggest_profile(cert, self.profiles)
             self.assertEqual(self._type_name(p, v, t), ('Common Policy SSP Program', expected))
 
+        # Common .3.7 + smartcard logon -> Authentication (unless .3.13 is also present)
+        hw_auth = _cert_with_extensions([
+            {'extn_id': 'certificate_policies', 'critical': False,
+             'extn_value': x509.CertificatePolicies([{'policy_identifier': '2.16.840.1.101.3.2.1.3.7'}])},
+            {'extn_id': 'extended_key_usage', 'critical': False,
+             'extn_value': x509.ExtKeyUsageSyntax(['1.3.6.1.4.1.311.20.2.2'])},
+        ], same_issuer_subject=False)
+        p, v, t, _ = suggest_profile(hw_auth, self.profiles)
+        self.assertEqual(self._type_name(p, v, t), ('Common Policy SSP Program', 'Authentication'))
+
         # PIV-I Content Signing with custom issuer policy OID + 2.16.840.1.101.3.8.7 EKU -> FBCA
         pivi_custom_cs = _cert_with_extensions([
             {'extn_id': 'certificate_policies', 'critical': False,

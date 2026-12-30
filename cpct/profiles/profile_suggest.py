@@ -180,6 +180,9 @@ def suggest_profile(cert, profiles_data):
             elif is_common_pivi:
                 candidates = ["Common PIV-I Authentication", "PIV Authentication", "Authentication"]
                 reason = "EKU includes smartcard logon with Common PIV-I policy OID"
+            elif "2.16.840.1.101.3.2.1.3.7" in policy_oids and "2.16.840.1.101.3.2.1.3.13" not in policy_oids:
+                candidates = ["Authentication", "PIV Authentication"]
+                reason = "EKU includes smartcard logon with Common hardware policy OID (.3.7)"
             else:
                 candidates = ["PIV Authentication", "Authentication"]
                 reason = "EKU includes smartcard logon"
