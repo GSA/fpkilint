@@ -14,7 +14,7 @@
     {
         "Section":  "profile",
         "Item":  "date",
-        "Value":  "10/18/2023",
+        "Value":  "10/18/2022",
         "OID":  ""
     },
     {
@@ -50,7 +50,7 @@
     {
         "Section":  "signature_algorithm",
         "Item":  "alg_rsassa_pss",
-        "Value":  "1",
+        "Value":  "0",
         "OID":  "1.2.840.113549.1.1.10"
     },
     {
@@ -68,7 +68,7 @@
     {
         "Section":  "signature_algorithm",
         "Item":  "alg_sha512_rsa",
-        "Value":  "1",
+        "Value":  "0",
         "OID":  "1.2.840.113549.1.1.13"
     },
     {
@@ -110,7 +110,7 @@
     {
         "Section":  "signature_algorithm",
         "Item":  "alg_sha512_ec",
-        "Value":  "1",
+        "Value":  "0",
         "OID":  "1.2.840.10045.4.3.4"
     },
     {
@@ -302,7 +302,7 @@
     {
         "Section":  "validity",
         "Item":  "validity_period_maximum",
-        "Value":  "31",
+        "Value":  "120",
         "OID":  ""
     },
     {
@@ -1220,7 +1220,7 @@
     {
         "Section":  "eku",
         "Item":  "oid_email_protection",
-        "Value":  "2",
+        "Value":  "1",
         "OID":  "1.3.6.1.5.5.7.3.4"
     },
     {

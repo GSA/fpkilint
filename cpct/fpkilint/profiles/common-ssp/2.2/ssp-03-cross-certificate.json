@@ -14,7 +14,7 @@
     {
         "Section":  "profile",
         "Item":  "date",
-        "Value":  "10/18/2023",
+        "Value":  "9/30/2022",
         "OID":  ""
     },
     {
@@ -26,7 +26,7 @@
     {
         "Section":  "profile",
         "Item":  "more_info_url",
-        "Value":  "https://www.idmanagement.gov/docs/fpki-x509-cert-profile-common.pdf",
+        "Value":  "https://www.idmanagement.gov/docs/archived/fpki-common-profile-22.pdf",
         "OID":  ""
     },
     {
@@ -338,7 +338,7 @@
     {
         "Section":  "subject",
         "Item":  "values_organization",
-        "Value":  "U.S. Government",
+        "Value":  "",
         "OID":  "2.5.4.10"
     },
     {
@@ -1148,13 +1148,13 @@
     {
         "Section":  "inhibit_any",
         "Item":  "present",
-        "Value":  "2",
+        "Value":  "0",
         "OID":  "2.5.29.54"
     },
     {
         "Section":  "inhibit_any",
         "Item":  "is_critical",
-        "Value":  "0",
+        "Value":  "2",
         "OID":  ""
     },
     {

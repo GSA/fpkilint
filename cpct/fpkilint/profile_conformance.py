@@ -4,7 +4,7 @@ from fpkilint.cert_utils import *
 from datetime import datetime, timedelta, timezone
 # import pytz
 from collections import OrderedDict
-from fpkilint.certificate_policies import policies_display_map
+from fpkilint.certificate_policies import policies_display_map, test_policy_to_production_map
 from fpkilint.binary_utils import *
 from fpkilint.name_utils import *
 
@@ -824,8 +824,12 @@ def lint_policies(config_options, cert):
 
                 r.add_content(qualifier_string)
 
+        # a test policy OID is acceptable wherever its production equivalent is
+        production_policy = test_policy_to_production_map.get(policy['policy_identifier'].dotted,
+                                                              policy['policy_identifier'].dotted)
+
         if required_policy_list is not None and permit_others == 0 and\
-                policy['policy_identifier'].dotted not in required_policy_list:
+                production_policy not in required_policy_list:
             r.add_error("{} is not permitted".format(policy['policy_identifier'].dotted))
 
         if policy['policy_identifier'].dotted in found_policies:
@@ -834,7 +838,8 @@ def lint_policies(config_options, cert):
             found_policies.append(policy['policy_identifier'].dotted)
 
     if required_policy_list is not None:
-        policy_intersection_count = len(set(required_policy_list).intersection(found_policies))
+        found_production_policies = [test_policy_to_production_map.get(p, p) for p in found_policies]
+        policy_intersection_count = len(set(required_policy_list).intersection(found_production_policies))
 
         if match_mode == 'any' and policy_intersection_count == 0:
             r.add_error("This profile requires inclusion of one or more of"
@@ -1604,6 +1609,16 @@ def lint_serial_number(config_options, cert):
 # min_size	INT	0, N	If non-zero, min key size (in bits)
 # max_size	INT	0, N	If non-zero, max key size (in bits)
 
+def _public_key_bit_size(public_key_info):
+    """Key size in bits, or None for keys without one. ML-DSA and ML-KEM names already include the parameter set."""
+    if public_key_info.algorithm in ('rsassa_pss', 'rsaes_oaep'):
+        modulus_bits = public_key_info['public_key'].parsed['modulus'].native.bit_length()
+        return (modulus_bits + 7) // 8 * 8
+    if public_key_info.algorithm in ('rsa', 'dsa', 'ec'):
+        return public_key_info.bit_size
+    return None
+
+
 def lint_subject_public_key_info(config_options, cert):
     r = OutputRow("Subject Public Key")
 
@@ -1611,9 +1626,9 @@ def lint_subject_public_key_info(config_options, cert):
     public_key_alg = public_key_info['algorithm']['algorithm'].dotted
 
     alg_display = public_key_algorithm_display_map.get(public_key_alg, "Unknown")
-    # asn1crypto can only compute a size for these. ML-DSA and ML-KEM names already include the parameter set.
-    if public_key_info.algorithm in ('rsa', 'rsassa_pss', 'dsa', 'ec'):
-        alg_display = '{}-{}'.format(alg_display, public_key_info.bit_size)
+    key_size = _public_key_bit_size(public_key_info)
+    if key_size is not None:
+        alg_display = '{}-{}'.format(alg_display, key_size)
 
     r.add_content('{} ({})'.format(alg_display, public_key_alg))
     r.add_content("")
