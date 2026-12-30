@@ -70,7 +70,7 @@
                                         </li>
                                         <li class="nav-item">
                                           <div class="form-group">
-                                            <select class="form-control" id="id_version" name="version" style="min-width:100px;" disabled="disabled">
+                                            <select class="form-control" id="id_version" name="version" style="min-width:212px;" disabled="disabled">
                                             </select>
                                             <label for="exampleSelect1" style="margin:0;padding:0;">Document Version</label>
                                            <a href="/help#howto" class="help-tip" title="More Information"><i class="fas fa-question-circle"></i></a>
@@ -292,8 +292,8 @@ function updateVersion(){
 
     $("#id_version").html("").attr("disabled", false);
     for (var c = 0; c < versions.length; c++){
-        var version_string = versions[c]["version"];
-        if(c === 0){version_string += " (latest)";}
+        var version_string = versions[c]["version"] + " (" + versions[c]["date"];
+        version_string += (c === 0) ? ", latest)" : ")";
         $("#id_version").append($("<option></option>").val(c).text(version_string));
     }
     updateType();

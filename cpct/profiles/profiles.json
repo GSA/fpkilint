@@ -8,7 +8,7 @@
         "versions": [
           {
             "version": "2.2",
-            "date": "8/01/2023",
+            "date": "9/30/2022",
             "cert_types": [
               {
                   "cert_type": "Self-Signed (Root)",
@@ -78,7 +78,7 @@
           },
           {
               "version": "2.1",
-              "date": "9/16/2022",
+              "date": "2/1/2021",
               "cert_types": [
                 {
                     "cert_type": "Self-Signed (Root)",
@@ -323,7 +323,7 @@
         "versions": [
           {
             "version": "2.0",
-            "date": "08/01/2023",
+            "date": "10/18/2022",
             "cert_types": [
               {
                 "cert_type": "Self Signed CA",
