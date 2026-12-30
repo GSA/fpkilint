@@ -18,6 +18,12 @@ updates:
     schedule:
       interval: "daily"
 
+  # Frontend JS packages in cpct/package.json (Dependabot npm)
+  - package-ecosystem: "npm"
+    directory: "/cpct"
+    schedule:
+      interval: "daily"
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

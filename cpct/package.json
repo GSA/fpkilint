@@ -1,0 +1,18 @@
+{
+  "name": "fpkilint-cpct-web",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Frontend dependencies for fpkilint CPCT",
+  "dependencies": {
+    "bootstrap": "4.6.2",
+    "datatables.net": "1.13.11",
+    "datatables.net-bs4": "1.13.11",
+    "datatables.net-buttons": "2.4.2",
+    "datatables.net-buttons-bs4": "2.4.2",
+    "dropzone": "5.9.3",
+    "jquery": "3.7.1",
+    "pdfmake": "0.2.15",
+    "popper.js": "1.16.1",
+    "swagger-ui-dist": "5.18.2"
+  }
+}
