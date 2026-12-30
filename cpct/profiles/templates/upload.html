@@ -79,12 +79,12 @@
                 </div>
 
                 <div class="header4"></div>
-                <div id="suggest-banner" class="alert alert-info" style="display:none;margin:10px auto 0;max-width:1200px;padding:8px 14px;font-size:0.9rem;"></div>
             </div>
 
             <div id="content-row" class="row" style="display:none;padding-top:100px;min-height:520px;background-color:#eee;">
                 <div class="col-md-12">
                     <div id="main-padding">
+                        <div id="suggest-banner" class="alert alert-info" style="display:none;margin:0 auto 12px;max-width:1200px;padding:8px 14px;font-size:0.9rem;"></div>
                         <div id="result" style="max-width:1200px;margin-left:auto;margin-right:auto;background-color:white;margin-bottom:20px;">
                             <div style="padding:20px;overflow-x:scroll">
                             </div>
@@ -309,10 +309,11 @@ function runVssValidate() {
             $("#vss-results-box").html("<div class='callout callout-danger'>VSS validation failed: " + err + "</div>");
         });
 }
+var selectionFromSuggest = false;
 var fileUpload = new Dropzone("#file-form", {
     url: rootPath + "/file/",
     accept: function(file, done) {
-        if ($("#id_type").val()) {
+        if ($("#id_type").val() && !selectionFromSuggest) {
             done();
             return;
         }
@@ -330,6 +331,7 @@ var fileUpload = new Dropzone("#file-form", {
             return resp.json();
         })
         .then(function(sug) {
+            selectionFromSuggest = true;
             $("#id_profile").val(String(sug.profile));
             updateVersion();
             $("#id_version").val(String(sug.version));
@@ -422,11 +424,13 @@ $(document).ready(function($) {
         $("#id_profile").append($("<option></option>").val(i).text(profiles[i]["name"]));
     }
     $("#id_version").change(function() {
+        selectionFromSuggest = false;
         $("#suggest-banner").hide();
         updateType();
         resetFiles();
     });
     $("#id_profile").change(function() {
+        selectionFromSuggest = false;
         $("#suggest-banner").hide();
         if ($("#id_profile").val()) {
             updateVersion();
@@ -437,6 +441,7 @@ $(document).ready(function($) {
         }
     });
     $("#id_type").change(function() {
+        selectionFromSuggest = false;
         $("#suggest-banner").hide();
         resetFiles();
     });

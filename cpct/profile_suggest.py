@@ -118,9 +118,15 @@ def suggest_profile(cert, profiles_data: dict):
     is_pqc = sig_oid in _PQC_OIDS or spki_oid in _PQC_OIDS
 
     policy_oids = _get_policy_oids(tbs)
+    bc_ext, _ = get_extension_and_criticality(tbs, "2.5.29.19")
+    is_ca = bool(bc_ext is not None and bc_ext["extn_value"].parsed["ca"].native)
+    eku_oids = _get_eku_oids(tbs)
+
     if policy_oids & _COMMON_POLICY_OIDS:
         profile_idx = _find_profile_index(profiles_data, "Common Policy")
     elif policy_oids & _FBCA_POLICY_OIDS:
+        profile_idx = _find_profile_index(profiles_data, "Federal PKI")
+    elif not is_ca and "2.16.840.1.101.3.8.7" in eku_oids:
         profile_idx = _find_profile_index(profiles_data, "Federal PKI")
     else:
         profile_idx = 0
@@ -128,9 +134,6 @@ def suggest_profile(cert, profiles_data: dict):
     versions = profiles_data["profiles"][profile_idx]["versions"]
     version_idx = 0 if is_pqc else min(1, len(versions) - 1)
     cert_types = versions[version_idx]["cert_types"]
-
-    bc_ext, _ = get_extension_and_criticality(tbs, "2.5.29.19")
-    is_ca = bool(bc_ext is not None and bc_ext["extn_value"].parsed["ca"].native)
 
     if is_ca:
         is_self_issued = tbs["issuer"].dump() == tbs["subject"].dump()
@@ -160,7 +163,6 @@ def suggest_profile(cert, profiles_data: dict):
                 candidates = ["Intermediate CA", "Cross Certificate"]
                 reason = "CA=true, non-self-issued"
     else:
-        eku_oids = _get_eku_oids(tbs)
         key_usage = _get_key_usage(tbs)
         is_common_pivi = bool(policy_oids & _COMMON_PIVI_OIDS)
 
@@ -176,6 +178,8 @@ def suggest_profile(cert, profiles_data: dict):
         elif eku_oids & _CONTENT_SIGNING_EKU_OIDS:
             if is_common_pivi:
                 candidates = ["Common PIV-I Content Signing", "PIV Content Signing", "Content Signing"]
+            elif "2.16.840.1.101.3.8.7" in eku_oids and not (policy_oids & _COMMON_POLICY_OIDS):
+                candidates = ["Content Signing", "PIV Content Signing"]
             else:
                 candidates = ["PIV Content Signing", "Content Signing"]
             reason = "EKU includes PIV/PIV-I content signing"
@@ -189,6 +193,21 @@ def suggest_profile(cert, profiles_data: dict):
             else:
                 candidates = ["PIV Authentication", "Authentication"]
                 reason = "EKU includes smartcard logon"
+        elif "2.16.840.1.101.3.2.1.3.40" in policy_oids or "2.16.840.1.101.3.2.1.3.41" in policy_oids:
+            candidates = ["Derived PIV Auth", "PIV Authentication", "Authentication"]
+            reason = "Certificate policy indicates derived PIV authentication"
+        elif "2.16.840.1.101.3.2.1.3.13" in policy_oids:
+            candidates = ["PIV Authentication", "Authentication"]
+            reason = "Certificate policy indicates PIV authentication"
+        elif "2.16.840.1.101.3.2.1.3.17" in policy_oids:
+            candidates = ["PIV Card Authentication", "Card Authentication"]
+            reason = "Certificate policy indicates PIV card authentication"
+        elif "2.16.840.1.101.3.2.1.3.39" in policy_oids:
+            candidates = ["PIV Content Signing", "Content Signing"]
+            reason = "Certificate policy indicates PIV content signing"
+        elif "2.16.840.1.101.3.2.1.3.8" in policy_oids or "2.16.840.1.101.3.2.1.3.36" in policy_oids:
+            candidates = ["Device"]
+            reason = "Certificate policy indicates Common device"
         elif "2.16.840.1.101.3.2.1.3.46" in policy_oids or "2.16.840.1.101.3.2.1.3.19" in policy_oids:
             candidates = ["Common PIV-I Card Auth", "Card Authentication"]
             reason = "Certificate policy indicates PIV-I card authentication"

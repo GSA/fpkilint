@@ -137,6 +137,44 @@ class ForkProfileSuggestTests(unittest.TestCase):
             ("Federal PKI / Federal Bridge", "2.0", "Key Management"),
         )
 
+        # Common Device (.3.8, .3.36)
+        for oid in ("2.16.840.1.101.3.2.1.3.8", "2.16.840.1.101.3.2.1.3.36"):
+            dev = _build_cert([
+                (cx509.CertificatePolicies([cx509.PolicyInformation(ObjectIdentifier(oid), None)]), False),
+                (cx509.KeyUsage(digital_signature=True, content_commitment=False, key_encipherment=False, data_encipherment=False, key_agreement=False, key_cert_sign=False, crl_sign=False, encipher_only=False, decipher_only=False), True),
+            ], same_issuer_subject=False)
+            self.assertEqual(
+                self._type_name(*suggest_profile(dev, self.profiles)[:3]),
+                ("Common Policy SSP Program", "2.2", "Device"),
+            )
+
+        # Derived PIV / PIV Auth / Card Auth / Content Signing without optional EKU
+        for oid, expected in (
+            ("2.16.840.1.101.3.2.1.3.40", "Derived PIV Auth"),
+            ("2.16.840.1.101.3.2.1.3.41", "Derived PIV Auth"),
+            ("2.16.840.1.101.3.2.1.3.13", "PIV Authentication"),
+            ("2.16.840.1.101.3.2.1.3.17", "PIV Card Authentication"),
+            ("2.16.840.1.101.3.2.1.3.39", "PIV Content Signing"),
+        ):
+            cert = _build_cert([
+                (cx509.CertificatePolicies([cx509.PolicyInformation(ObjectIdentifier(oid), None)]), False),
+                (cx509.KeyUsage(digital_signature=True, content_commitment=False, key_encipherment=False, data_encipherment=False, key_agreement=False, key_cert_sign=False, crl_sign=False, encipher_only=False, decipher_only=False), True),
+            ], same_issuer_subject=False)
+            self.assertEqual(
+                self._type_name(*suggest_profile(cert, self.profiles)[:3]),
+                ("Common Policy SSP Program", "2.2", expected),
+            )
+
+        # PIV-I Content Signing with custom issuer policy OID + 2.16.840.1.101.3.8.7 EKU -> FBCA
+        pivi_custom_cs = _build_cert([
+            (cx509.CertificatePolicies([cx509.PolicyInformation(ObjectIdentifier("1.3.6.1.4.1.99999.1.2.3"), None)]), False),
+            (cx509.ExtendedKeyUsage([ObjectIdentifier("2.16.840.1.101.3.8.7")]), False),
+        ], same_issuer_subject=False)
+        self.assertEqual(
+            self._type_name(*suggest_profile(pivi_custom_cs, self.profiles)[:3]),
+            ("Federal PKI / Federal Bridge", "2.0", "Content Signing"),
+        )
+
     def test_suggest_endpoint(self):
         client = TestClient(app)
         with open(BASE_CERT, "rb") as f:
