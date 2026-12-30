@@ -1166,7 +1166,7 @@
     {
         "Section":  "inhibit_any",
         "Item":  "is_critical",
-        "Value":  "0",
+        "Value":  "2",
         "OID":  ""
     },
     {
