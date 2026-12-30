@@ -3,6 +3,8 @@ import json
 import os
 import unittest
 
+from asn1crypto import x509
+
 from fpkilint.cert_utils import parse_certificate
 from fpkilint.profile_conformance import check_cert_conformance
 
@@ -74,17 +76,23 @@ SAMPLES = {
         'aia': ['OCSP is not permitted'],
         'ocsp_nocheck': ['OCSP No Check is missing']}),
 }
-PIVI_CONTENT_SIGNING = 'fbca-11-pivi-content-signing'
 
 
-def findings(sample, result):
-    """{section: analysis} for each section with anything to report"""
+def load(sample, result):
     with open(os.path.join(CERT_DIR, '{}-{}.cer'.format(sample, result)), 'rb') as f:
-        cert = parse_certificate(f.read())
+        return parse_certificate(f.read())
+
+
+def lint(cert, sample):
+    """{section: analysis} for each section with anything to report"""
     with open(os.path.join(PROFILE_DIR, SAMPLES[sample][0])) as f:
         rows, others, _ = check_cert_conformance(cert, json.load(f))
     rows.update(others)
     return {section: row.analysis for section, row in rows.items() if row.analysis}
+
+
+def findings(sample, result):
+    return lint(load(sample, result), sample)
 
 
 class SampleCertificateTests(unittest.TestCase):
@@ -92,15 +100,23 @@ class SampleCertificateTests(unittest.TestCase):
 
     def test_passing_certificates(self):
         for sample in SAMPLES:
-            if sample != PIVI_CONTENT_SIGNING:
-                with self.subTest(sample):
-                    self.assertEqual(findings(sample, 'pass'), {})
+            with self.subTest(sample):
+                self.assertEqual(findings(sample, 'pass'), {})
 
-    # FBCA 2.0 worksheet 11 permits only the content signing EKU, but the linter also requires email protection.
-    # Move this sample back into the test above once the profile is corrected.
-    @unittest.expectedFailure
-    def test_passing_pivi_content_signing(self):
-        self.assertEqual(findings(PIVI_CONTENT_SIGNING, 'pass'), {})
+    def test_ldaps_repository_is_not_permitted(self):
+        """Section 5 of both profile documents permits only http and ldap URIs"""
+        for sample in ('common-01-self-signed', 'common-03-cross', 'fbca-01-self-signed', 'fbca-03-cross'):
+            for scheme, permitted in (('ldap', True), ('ldaps', False)):
+                with self.subTest(sample, scheme=scheme):
+                    cert = load(sample, 'pass')
+                    sia = next(e for e in cert['tbs_certificate']['extensions']
+                               if e['extn_id'].native == 'subject_information_access')
+                    locations = sia['extn_value'].parsed
+                    locations.append({'access_method': 'ca_repository', 'access_location': x509.GeneralName(
+                        'uniform_resource_identifier', scheme + '://ldap.example.com/cn=Test%20CA')})
+                    sia['extn_value'] = locations
+                    self.assertEqual('LDAPS Repository (TLS) is not permitted' in
+                                     lint(cert, sample).get('sia', ''), not permitted)
 
     def test_failing_certificates(self):
         for sample, (_, expected) in SAMPLES.items():
