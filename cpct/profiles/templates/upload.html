@@ -300,6 +300,7 @@ function updateVersion(){
 };
 
 function updateType(){
+    $("#result").empty(); // it was for the previous selection
     var profile = profiles[$("#id_profile").val()]; // currently selected profile
     var version = $("#id_version").val();
     var types = profile["versions"][version]["cert_types"];
