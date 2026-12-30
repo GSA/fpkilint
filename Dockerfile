@@ -5,7 +5,7 @@ COPY tools/der2ascii/go.mod tools/der2ascii/go.sum ./
 ENV CGO_ENABLED=0
 RUN go install -trimpath github.com/google/der-ascii/cmd/der2ascii
 
-FROM python:3.14-slim
+FROM python:3.15-slim
 
 WORKDIR /app/cpct
 
