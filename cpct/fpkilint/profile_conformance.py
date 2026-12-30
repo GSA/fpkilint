@@ -4,7 +4,7 @@ from fpkilint.cert_utils import *
 from datetime import datetime, timedelta, timezone
 # import pytz
 from collections import OrderedDict
-from fpkilint.certificate_policies import policies_display_map
+from fpkilint.certificate_policies import policies_display_map, test_policy_to_production_map
 from fpkilint.binary_utils import *
 from fpkilint.name_utils import *
 
@@ -841,8 +841,12 @@ def lint_policies(config_options, cert):
 
                 r.add_content(qualifier_string)
 
+        # a test policy OID is acceptable wherever its production equivalent is
+        production_policy = test_policy_to_production_map.get(policy['policy_identifier'].dotted,
+                                                              policy['policy_identifier'].dotted)
+
         if required_policy_list is not None and permit_others == 0 and\
-                policy['policy_identifier'].dotted not in required_policy_list:
+                production_policy not in required_policy_list:
             r.add_error("{} is not permitted".format(policy['policy_identifier'].dotted))
 
         if policy['policy_identifier'].dotted in found_policies:
@@ -851,7 +855,8 @@ def lint_policies(config_options, cert):
             found_policies.append(policy['policy_identifier'].dotted)
 
     if required_policy_list is not None:
-        policy_intersection_count = len(set(required_policy_list).intersection(found_policies))
+        found_production_policies = [test_policy_to_production_map.get(p, p) for p in found_policies]
+        policy_intersection_count = len(set(required_policy_list).intersection(found_production_policies))
 
         if match_mode == 'any' and policy_intersection_count == 0:
             r.add_error("This profile requires inclusion of one or more of"
