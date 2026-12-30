@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fpkilint"
+version = "3.0.0"
+description = "Checks certificates against the Federal PKI certificate profiles"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["asn1crypto>=1.4.0"]
+
+[tool.setuptools]
+packages = ["fpkilint"]
+package-dir = { fpkilint = "cpct/fpkilint" }
+
+[tool.setuptools.package-data]
+fpkilint = ["profile_catalog.json", "profiles/**/*.json", "der2ascii*"]

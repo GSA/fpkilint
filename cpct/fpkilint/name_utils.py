@@ -1,8 +1,11 @@
 import warnings
+import logging
 from asn1crypto import x509
-from fpkilint.display_maps import *
+from .display_maps import *
 import textwrap
 import urllib.parse
+
+logger = logging.getLogger(__name__)
 
 from asn1crypto.core import (
     AbstractString,
@@ -97,7 +100,7 @@ def get_abstract_string_type(abstract_string):
         string_type = 'Numeric'
     else:
         string_type = abstract_string.__class__.__name__
-        print('No case for ' + string_type + ' in get_abstract_string_type')
+        logger.debug("No abstract string display case for %s", string_type)
 
     return string_type
 

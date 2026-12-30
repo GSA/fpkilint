@@ -2,14 +2,12 @@ from django.shortcuts import render, redirect
 from fpkilint.html_output import *
 from django.http import HttpResponse, JsonResponse, HttpResponseRedirect
 from .forms import UploadFileForm
+from fpkilint import PROFILE_CATALOG_PATH
 import json
-import os
-module_dir = os.path.dirname(__file__)  # get current directory
 
 
 def dashboard(request):
-    file_path = os.path.join(module_dir, 'profiles.json')
-    with open(file_path) as f:
+    with open(PROFILE_CATALOG_PATH) as f:
         profiles = f.read()
 
     form = UploadFileForm()
@@ -18,8 +16,7 @@ def dashboard(request):
 
 
 def upload_file(request):
-    file_path = os.path.join(module_dir, 'profiles.json')
-    with open(file_path) as f:
+    with open(PROFILE_CATALOG_PATH) as f:
         profiles = f.read()
 
     if request.method == 'POST':

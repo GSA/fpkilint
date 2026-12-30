@@ -1,6 +1,6 @@
 import re
 import textwrap
-# from fpkilint.profile_conformance import *
+# from .profile_conformance import *
 
 url_regex = re.compile(r"(?:http|ftp|ldap)s?://[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;%=]+(?<!')")
 bold_regex = re.compile(r'\*\*.*\*\*')

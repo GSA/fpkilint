@@ -1,7 +1,10 @@
 import base64
+import logging
 from asn1crypto import keys, pem, x509
 from asn1crypto.core import OctetBitString
-from fpkilint.name_utils import get_general_name_string, get_general_name_type, get_short_name_from_dn
+from .name_utils import get_general_name_string, get_general_name_type, get_short_name_from_dn
+
+logger = logging.getLogger(__name__)
 
 # asn1crypto raises KeyError as soon as a SubjectPublicKeyInfo with an algorithm it doesn't know (e.g. ML-DSA,
 # ML-KEM) is accessed. Treat those keys as opaque bit strings instead, so the rest of the certificate can be checked.
@@ -90,7 +93,7 @@ def get_5280_method_1_key_id(cert):
     :return: rfc5280 method 1 key id
     """
     if not cert.public_key.sha1 == cert['tbs_certificate']['subject_public_key_info'].sha1:
-        print('hmmmmm')
+        logger.warning('Certificate public key identifier differs from encoded SPKI')
 
     return cert.public_key.sha1
 
