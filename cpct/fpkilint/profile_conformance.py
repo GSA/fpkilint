@@ -1337,7 +1337,7 @@ def lint_sia(config_options, cert):
                         first_ldap = access_method_number
                     if access_location.native[0:8] == 'https://':
                         sia_https = True
-                    if access_location.native[0:8] == 'ldap://':
+                    if access_location.native[0:8] == 'ldaps://':
                         sia_ldaps = True
 
             elif access_location.name == 'directory_name':
