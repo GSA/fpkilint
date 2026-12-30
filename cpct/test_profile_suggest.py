@@ -165,6 +165,16 @@ class ForkProfileSuggestTests(unittest.TestCase):
                 ("Common Policy SSP Program", "2.2", expected),
             )
 
+        # Common .3.7 + smartcard logon -> Authentication (unless .3.13 is also present)
+        hw_auth = _build_cert([
+            (cx509.CertificatePolicies([cx509.PolicyInformation(ObjectIdentifier("2.16.840.1.101.3.2.1.3.7"), None)]), False),
+            (cx509.ExtendedKeyUsage([ObjectIdentifier("1.3.6.1.4.1.311.20.2.2")]), False),
+        ], same_issuer_subject=False)
+        self.assertEqual(
+            self._type_name(*suggest_profile(hw_auth, self.profiles)[:3]),
+            ("Common Policy SSP Program", "2.2", "Authentication"),
+        )
+
         # PIV-I Content Signing with custom issuer policy OID + 2.16.840.1.101.3.8.7 EKU -> FBCA
         pivi_custom_cs = _build_cert([
             (cx509.CertificatePolicies([cx509.PolicyInformation(ObjectIdentifier("1.3.6.1.4.1.99999.1.2.3"), None)]), False),
