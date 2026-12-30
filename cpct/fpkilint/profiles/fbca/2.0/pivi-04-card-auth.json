@@ -68,7 +68,7 @@
     {
         "Section":  "signature_algorithm",
         "Item":  "alg_sha512_rsa",
-        "Value":  "1",
+        "Value":  "0",
         "OID":  "1.2.840.113549.1.1.13"
     },
     {
@@ -110,7 +110,7 @@
     {
         "Section":  "signature_algorithm",
         "Item":  "alg_sha512_ec",
-        "Value":  "1",
+        "Value":  "0",
         "OID":  "1.2.840.10045.4.3.4"
     },
     {
