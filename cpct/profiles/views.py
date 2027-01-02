@@ -72,7 +72,12 @@ def suggest(request):
     with open(PROFILE_CATALOG_PATH) as f:
         profiles_data = json.loads(f.read())
 
-    profile_idx, version_idx, type_idx, reason = suggest_profile(cert, profiles_data)
+    try:
+        profile_idx, version_idx, type_idx, reason = suggest_profile(cert, profiles_data)
+    except Exception:
+        # some damaged certificates only fail once their extensions are read
+        return JsonResponse({'error': 'Certificate could not be read'}, status=400)
+
     prof = profiles_data['profiles'][profile_idx]
     ver = prof['versions'][version_idx]
     ct = ver['cert_types'][type_idx]

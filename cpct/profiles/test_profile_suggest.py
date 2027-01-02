@@ -126,15 +126,6 @@ class ProfileSuggestTests(unittest.TestCase):
         p, v, t, _ = suggest_profile(fbca_pivi_cs, self.profiles)
         self.assertEqual(self._type_name(p, v, t), ('Federal PKI / Federal Bridge', 'Content Signing'))
 
-        # FBCA Medium Device (.3.37 / .3.38)
-        fbca_dev = _cert_with_extensions([
-            {'extn_id': 'certificate_policies', 'critical': False,
-             'extn_value': x509.CertificatePolicies([{'policy_identifier': '2.16.840.1.101.3.2.1.3.37'}])},
-            {'extn_id': 'key_usage', 'critical': True, 'extn_value': x509.KeyUsage({'digital_signature'})},
-        ], same_issuer_subject=False)
-        p, v, t, _ = suggest_profile(fbca_dev, self.profiles)
-        self.assertEqual(self._type_name(p, v, t), ('Federal PKI / Federal Bridge', 'Authentication'))
-
         # Common Derived PIV Auth Hardware (.3.41)
         derived_hw = _cert_with_extensions([
             {'extn_id': 'certificate_policies', 'critical': False,
@@ -228,6 +219,51 @@ class ProfileSuggestTests(unittest.TestCase):
         p, v, t, _ = suggest_profile(pivi_custom_cs, self.profiles)
         self.assertEqual(self._type_name(p, v, t), ('Federal PKI / Federal Bridge', 'Content Signing'))
 
+    def test_name_constraints_do_not_make_a_cross_certificate(self):
+        inter = _cert_with_extensions([
+            {'extn_id': 'basic_constraints', 'critical': True, 'extn_value': x509.BasicConstraints({'ca': True})},
+            {'extn_id': 'name_constraints', 'critical': True, 'extn_value': x509.NameConstraints(
+                {'permitted_subtrees': [{'base': x509.GeneralName('dns_name', 'example.com')}]})},
+        ], same_issuer_subject=False)
+        p, v, t, _ = suggest_profile(inter, self.profiles)
+        self.assertEqual(self._type_name(p, v, t)[1], 'Intermediate CA')
+
+    def test_issuer_pivi_policies(self):
+        """PIV-I issuers' own policy OIDs belong to the FBCA profiles"""
+        for policy, eku, expected in (
+                ('2.16.840.1.113839.0.100.18.0', '1.3.6.1.4.1.311.20.2.2', 'Authentication'),
+                ('2.16.840.1.113839.0.100.19.1', '2.16.840.1.101.3.6.8', 'Card Authentication'),
+                ('2.16.840.1.114027.200.3.10.7.6', '1.3.6.1.4.1.311.20.2.2', 'Authentication')):
+            with self.subTest(policy):
+                cert = _cert_with_extensions([
+                    {'extn_id': 'certificate_policies', 'critical': False,
+                     'extn_value': x509.CertificatePolicies([{'policy_identifier': policy}])},
+                    {'extn_id': 'extended_key_usage', 'critical': False, 'extn_value': x509.ExtKeyUsageSyntax([eku])},
+                ], same_issuer_subject=False)
+                p, v, t, _ = suggest_profile(cert, self.profiles)
+                self.assertEqual(self._type_name(p, v, t), ('Federal PKI / Federal Bridge', expected))
+
+    def test_other_fbca_profiles_when_available(self):
+        """Falls back to Authentication until FBCA worksheets 7 and 8 are in the catalog"""
+        fbca = next(p for p in self.profiles['profiles'] if p['name'] == 'Federal PKI / Federal Bridge')
+        cert_types = fbca['versions'][0]['cert_types']
+        for policy, expected in (('2.16.840.1.101.3.2.1.3.37', 'Device'),
+                                 ('2.16.840.1.101.3.2.1.3.38', 'Device'),
+                                 ('2.16.840.1.101.3.2.1.3.12', 'Authentication (Non-PIV-I)'),
+                                 ('2.16.840.1.101.3.2.1.3.18', 'Authentication')):
+            cert = _cert_with_extensions([
+                {'extn_id': 'certificate_policies', 'critical': False,
+                 'extn_value': x509.CertificatePolicies([{'policy_identifier': policy}])},
+                {'extn_id': 'key_usage', 'critical': True, 'extn_value': x509.KeyUsage({'digital_signature'})},
+            ], same_issuer_subject=False)
+            others = [c for c in cert_types if c['cert_type'] not in ('Device', 'Authentication (Non-PIV-I)')]
+            for available in (False, True):
+                with self.subTest(policy, available=available):
+                    fbca['versions'][0]['cert_types'] = others + available * [
+                        {'cert_type': 'Device'}, {'cert_type': 'Authentication (Non-PIV-I)'}]
+                    p, v, t, _ = suggest_profile(cert, self.profiles)
+                    self.assertEqual(self._type_name(p, v, t)[1], expected if available else 'Authentication')
+
     def test_suggest_endpoint(self):
         import django
         from django.conf import settings
@@ -252,6 +288,12 @@ class ProfileSuggestTests(unittest.TestCase):
 
         bad = suggest(rf.post('/suggest/', {'file': SimpleUploadedFile('bad.cer', b'not-a-cert')}))
         self.assertEqual(bad.status_code, 400)
+
+        # parses as a certificate, but Basic Constraints holds a NULL instead of a SEQUENCE
+        damaged = _cert_with_extensions([
+            x509.Extension.load(b'\x30\x0c\x06\x03\x55\x1d\x13\x01\x01\xff\x04\x02\x05\x00')])
+        resp = suggest(rf.post('/suggest/', {'file': SimpleUploadedFile('damaged.cer', damaged.dump())}))
+        self.assertEqual(resp.status_code, 400)
 
         get_resp = suggest(rf.get('/suggest/'))
         self.assertEqual(get_resp.status_code, 405)

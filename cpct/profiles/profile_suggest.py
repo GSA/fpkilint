@@ -1,5 +1,5 @@
 from fpkilint.cert_utils import get_extension_and_criticality
-from fpkilint.certificate_policies import test_policy_to_production_map
+from fpkilint.certificate_policies import policies_display_map, test_policy_to_production_map
 
 _COMMON_POLICY_OIDS = {
     "2.16.840.1.101.3.2.1.3.6",
@@ -37,6 +37,11 @@ _FBCA_POLICY_OIDS = {
     "2.16.840.1.101.3.2.1.3.20",
     "2.16.840.1.101.3.2.1.3.24",
     "2.16.840.1.101.3.2.1.3.25",
+    "2.16.840.1.101.3.2.1.3.37",
+    "2.16.840.1.101.3.2.1.3.38",
+}
+
+_FBCA_DEVICE_OIDS = {
     "2.16.840.1.101.3.2.1.3.37",
     "2.16.840.1.101.3.2.1.3.38",
 }
@@ -83,6 +88,12 @@ def _get_policy_oids(tbs):
         return set()
 
 
+def _has_issuer_pivi_policy(policy_oids):
+    """PIV-I issuers outside the Common Policy use their own OIDs, for example IGC PIV-I Hardware Identity"""
+    names = [policies_display_map.get(oid, "").lower() for oid in policy_oids - _COMMON_POLICY_OIDS]
+    return any("pivi" in name or "piv-i" in name for name in names)
+
+
 def _get_key_usage(tbs):
     ku_ext, _ = get_extension_and_criticality(tbs, "2.5.29.15")
     if ku_ext is None:
@@ -114,7 +125,7 @@ def suggest_profile(cert, profiles_data):
 
     if policy_oids & _COMMON_POLICY_OIDS:
         profile_idx = _find_profile_index(profiles_data, "Common Policy")
-    elif policy_oids & _FBCA_POLICY_OIDS:
+    elif policy_oids & _FBCA_POLICY_OIDS or _has_issuer_pivi_policy(policy_oids):
         profile_idx = _find_profile_index(profiles_data, "Federal PKI")
     elif not is_ca and "2.16.840.1.101.3.8.7" in eku_oids:
         profile_idx = _find_profile_index(profiles_data, "Federal PKI")
@@ -143,11 +154,11 @@ def suggest_profile(cert, profiles_data):
                 reason = "CA=true, self-issued with distinct AKI and SKI"
         else:
             pm_ext, _ = get_extension_and_criticality(tbs, "2.5.29.33")
-            nc_ext, _ = get_extension_and_criticality(tbs, "2.5.29.30")
             subj_str = str(tbs["subject"].native).lower()
-            if pm_ext is not None or nc_ext is not None or "bridge" in subj_str:
+            # cross and intermediate CA certificates may both have name constraints
+            if pm_ext is not None or "bridge" in subj_str:
                 candidates = ["Cross Certificate"]
-                reason = "CA=true, non-self-issued with bridge/policyMappings/nameConstraints"
+                reason = "CA=true, non-self-issued with bridge/policyMappings"
             else:
                 candidates = ["Intermediate CA", "Cross Certificate"]
                 reason = "CA=true, non-self-issued"
@@ -155,6 +166,11 @@ def suggest_profile(cert, profiles_data):
         key_usage = _get_key_usage(tbs)
         spki_oid = tbs["subject_public_key_info"]["algorithm"]["algorithm"].dotted
         is_common_pivi = bool(policy_oids & _COMMON_PIVI_OIDS)
+        # the FBCA profile called Authentication is for PIV-I
+        if policy_oids & _FBCA_POLICY_OIDS and not _has_issuer_pivi_policy(policy_oids):
+            authentication = ["Authentication (Non-PIV-I)", "Authentication"]
+        else:
+            authentication = ["Authentication"]
 
         if "1.3.6.1.5.5.7.3.9" in eku_oids:
             candidates = ["Delegated OCSP Responder", "Delegated OCSP"]
@@ -184,7 +200,7 @@ def suggest_profile(cert, profiles_data):
                 candidates = ["Authentication", "PIV Authentication"]
                 reason = "EKU includes smartcard logon with Common hardware policy OID (.3.7)"
             else:
-                candidates = ["PIV Authentication", "Authentication"]
+                candidates = ["PIV Authentication"] + authentication
                 reason = "EKU includes smartcard logon"
         elif "2.16.840.1.101.3.2.1.3.40" in policy_oids or "2.16.840.1.101.3.2.1.3.41" in policy_oids:
             candidates = ["Derived PIV Auth", "PIV Authentication", "Authentication"]
@@ -210,6 +226,9 @@ def suggest_profile(cert, profiles_data):
         elif "2.16.840.1.101.3.2.1.3.45" in policy_oids or "2.16.840.1.101.3.2.1.3.18" in policy_oids:
             candidates = ["Common PIV-I Authentication", "Authentication"]
             reason = "Certificate policy indicates PIV-I authentication"
+        elif policy_oids & _FBCA_DEVICE_OIDS:
+            candidates = ["Device"] + authentication
+            reason = "Certificate policy indicates FBCA device"
         elif spki_oid in _ML_KEM_OIDS or (
             ("key_encipherment" in key_usage or "key_agreement" in key_usage)
             and "digital_signature" not in key_usage
@@ -220,7 +239,7 @@ def suggest_profile(cert, profiles_data):
             candidates = ["Signature", "End Entity Signature"]
             reason = "KeyUsage includes nonRepudiation"
         elif "digital_signature" in key_usage:
-            candidates = ["Authentication", "Signature", "End Entity Signature"]
+            candidates = authentication + ["Signature", "End Entity Signature"]
             reason = "KeyUsage includes digitalSignature"
         else:
             candidates = ["Signature", "End Entity Signature"]

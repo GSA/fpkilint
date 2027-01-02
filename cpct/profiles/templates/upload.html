@@ -151,7 +151,6 @@
 <script type="text/javascript" src="https://cdn.datatables.net/plug-ins/1.11.3/features/searchHighlight/dataTables.searchHighlight.min.js"></script>
 <script defer src="https://use.fontawesome.com/releases/v5.0.6/js/all.js"></script>
 <script type="text/javascript">
-var prevFile;
 Dropzone.autoDiscover = false;
 Dropzone.options.fileForm = {
     maxFilesize: 1, // MB
@@ -160,14 +159,15 @@ Dropzone.options.fileForm = {
     previewsContainer: false,
     clickable: '#upload-file-button',
     init: function() {
-        this.on('addedfile', function() {
-                if (typeof prevFile !== "undefined") {
-                    this.removeFile(prevFile);
-                }
+        // a new file replaces the last one, and cancels its upload if that is still running
+        this.on('addedfile', function(added) {
+                var dropzone = this;
+                $.each(this.files.slice(), function(index, file) {
+                    if (file !== added) {
+                        dropzone.removeFile(file);
+                    }
+                });
             });
-        this.on('success', function(file, responseText) {
-                prevFile = file;
-        });
     }
 };
 var fixNewLine = {
@@ -193,6 +193,7 @@ var fixNewLine = {
 
 var shortName = "Data Export", pageTitle="";
 var selectionFromSuggest = false;
+var selectionChanges = 0; // by the user, not by a suggestion
 var fileUpload = new Dropzone("#file-form", {
     url: "/file/",
     accept: function(file, done) {
@@ -200,6 +201,7 @@ var fileUpload = new Dropzone("#file-form", {
             done();
             return;
         }
+        var changesBefore = selectionChanges;
         var fd = new FormData();
         fd.append("file", file);
         var csrf = $("input[name='csrfmiddlewaretoken']").val();
@@ -218,6 +220,13 @@ var fileUpload = new Dropzone("#file-form", {
             return resp.json();
         })
         .then(function(sug) {
+            if (fileUpload.files.indexOf(file) === -1) {
+                return; // replaced by another file
+            }
+            if (selectionChanges !== changesBefore) {
+                done(); // keep what the user selected while waiting
+                return;
+            }
             selectionFromSuggest = true;
             $("#id_profile").val(String(sug.profile));
             updateVersion();
@@ -230,7 +239,9 @@ var fileUpload = new Dropzone("#file-form", {
             done();
         })
         .catch(function() {
-            done();
+            if (fileUpload.files.indexOf(file) !== -1) {
+                done();
+            }
         });
     },
     success : function(file, response){
@@ -282,6 +293,9 @@ var fileUpload = new Dropzone("#file-form", {
             });
             updateSummary();
         }
+    },
+    canceled: function() {
+        // replaced by another file, so there is nothing to report
     },
     error: function (file, response) {
         $("#menu").css("display","");
@@ -355,6 +369,9 @@ function updateType(){
 function resetFiles(){
     var files = fileUpload.getAcceptedFiles();
     $.each(files, function(index,file){
+        if (file.status === Dropzone.UPLOADING) {
+            file.xhr.abort(); // its result would be for the previous selection
+        }
         file.status = Dropzone.QUEUED;
         fileUpload.processQueue();
     });
@@ -370,12 +387,14 @@ $(document).ready(function($) {
     //updateVersion();
     $("#id_version").change(function(){
         selectionFromSuggest = false;
+        selectionChanges++;
         $("#suggest-banner").hide();
         updateType();
         resetFiles();
     });
     $("#id_profile").change(function(){
         selectionFromSuggest = false;
+        selectionChanges++;
         $("#suggest-banner").hide();
         if($("#id_profile").val()){
             updateVersion();
@@ -387,6 +406,7 @@ $(document).ready(function($) {
     });
     $("#id_type").change(function(){
         selectionFromSuggest = false;
+        selectionChanges++;
         $("#suggest-banner").hide();
         resetFiles();
     })
