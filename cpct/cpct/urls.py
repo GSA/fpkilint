@@ -20,6 +20,7 @@ from profiles.views import *
 urlpatterns = [
     re_path(r'^$', dashboard, name='dashboard'),
     re_path(r'^file/', upload_file, name='upload'),
+    re_path(r'^suggest/', suggest, name='suggest'),
     re_path(r'^help/', help, name='help'),
     re_path(r'^privacy-policy/', privacy, name='privacy-policy'),
     re_path(r'^contact-us/', contact, name='contact-us'),
